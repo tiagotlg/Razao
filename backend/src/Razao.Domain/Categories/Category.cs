@@ -27,10 +27,6 @@ public sealed class Category : Entity
         };
     }
 
-    /// <summary>Usado pelo seed para gerar Ids determinísticos.</summary>
-    public static Category Seed(Guid id, string name, CategoryKind kind, string icon, string color) =>
-        new() { Id = id, Name = name, Kind = kind, Icon = icon, Color = color, IsSystem = true };
-
     public Result Update(string name, string? icon, string? color)
     {
         if (string.IsNullOrWhiteSpace(name))
