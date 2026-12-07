@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Razao.Api/Razao.Api.csproj" />
+    <Project Path="src/Razao.Application/Razao.Application.csproj" />
+    <Project Path="src/Razao.Domain/Razao.Domain.csproj" />
+    <Project Path="src/Razao.Infrastructure/Razao.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Razao.Api.IntegrationTests/Razao.Api.IntegrationTests.csproj" />
+    <Project Path="tests/Razao.Domain.Tests/Razao.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

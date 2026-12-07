@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: razao-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: razao
+      POSTGRES_USER: razao
+      POSTGRES_PASSWORD: razao_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - razao-pgdata:/var/lib/postgresql/data
+
+volumes:
+  razao-pgdata:
