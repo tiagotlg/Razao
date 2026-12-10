@@ -13,8 +13,9 @@ public sealed record CreateTransferCommand(
 
 internal sealed class CreateTransferValidator : AbstractValidator<CreateTransferCommand>
 {
-    public CreateTransferValidator()
+    public CreateTransferValidator(TimeProvider clock)
     {
+        RuleFor(x => x.Date).NotInFuture(clock);
         RuleFor(x => x.FromAccountId).NotEmpty();
         RuleFor(x => x.ToAccountId).NotEmpty();
         RuleFor(x => x.Amount).ValidAmount();

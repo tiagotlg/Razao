@@ -9,6 +9,11 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.*" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Os testes enxergam classes internal (validators, StatementBuilder) sem torná-las públicas -->
+    <InternalsVisibleTo Include="Razao.Application.Tests" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

@@ -13,8 +13,9 @@ public sealed record UpdateTransactionCommand(
 
 internal sealed class UpdateTransactionValidator : AbstractValidator<UpdateTransactionCommand>
 {
-    public UpdateTransactionValidator()
+    public UpdateTransactionValidator(TimeProvider clock)
     {
+        RuleFor(x => x.Date).NotInFuture(clock);
         RuleFor(x => x.Type).IsInEnum();
         RuleFor(x => x.Amount).ValidAmount();
         RuleFor(x => x.Description).NotEmpty().MaximumLength(TransactionValidationRules.DescriptionMaxLength);

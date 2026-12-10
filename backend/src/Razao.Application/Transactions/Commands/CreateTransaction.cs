@@ -14,8 +14,9 @@ public sealed record CreateTransactionCommand(
 
 internal sealed class CreateTransactionValidator : AbstractValidator<CreateTransactionCommand>
 {
-    public CreateTransactionValidator()
+    public CreateTransactionValidator(TimeProvider clock)
     {
+        RuleFor(x => x.Date).NotInFuture(clock);
         RuleFor(x => x.AccountId).NotEmpty();
         RuleFor(x => x.Type).IsInEnum();
         RuleFor(x => x.Amount).ValidAmount();

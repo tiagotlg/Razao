@@ -36,7 +36,7 @@ internal sealed class BearerSecuritySchemeTransformer : IOpenApiDocumentTransfor
 /// </summary>
 internal static class FeatureSchemaNames
 {
-    private static readonly string[] Features = ["Accounts", "Categories", "Transactions"];
+    private static readonly string[] Features = ["Accounts", "Categories", "Transactions", "Statement"];
 
     public static string? Create(JsonTypeInfo typeInfo)
     {

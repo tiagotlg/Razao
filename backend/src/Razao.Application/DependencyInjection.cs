@@ -1,5 +1,6 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Razao.Application.Abstractions;
 using Razao.Application.Behaviors;
 
@@ -11,6 +12,8 @@ public static class DependencyInjection
     {
         var assembly = typeof(DependencyInjection).Assembly;
 
+        // Relógio do sistema; nos testes é trocado por um relógio fixo.
+        services.TryAddSingleton(TimeProvider.System);
         services.AddValidatorsFromAssembly(assembly, includeInternalTypes: true);
 
         // Procura todas as classes concretas que implementam ICommandHandler<,> ou IQueryHandler<,>

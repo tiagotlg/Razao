@@ -55,6 +55,7 @@ app.MapAuthEndpoints();
 app.MapAccountsEndpoints();
 app.MapCategoriesEndpoints();
 app.MapTransactionsEndpoints();
+app.MapStatementEndpoints();
 
 app.Run();
 
