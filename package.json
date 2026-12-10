@@ -1,0 +1,11 @@
+{
+  "name": "razao",
+  "private": true,
+  "description": "Atalhos de desenvolvimento do monorepo Razão (backend .NET + frontend Angular)",
+  "scripts": {
+    "api": "dotnet run --project backend/src/Razao.Api --launch-profile http",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose stop",
+    "test": "dotnet test backend"
+  }
+}
