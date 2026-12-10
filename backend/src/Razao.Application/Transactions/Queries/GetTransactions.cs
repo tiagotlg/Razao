@@ -26,7 +26,11 @@ internal sealed class GetTransactionsHandler(IAppDbContext db)
         var page = Math.Max(1, q.Page);
         var pageSize = Math.Clamp(q.PageSize, 1, MaxPageSize);
 
-        var transactions = db.Transactions.AsNoTracking();
+        // Só transações de contas visíveis. db.Accounts aplica o filtro SoftDelete, então
+        // isto vira um EXISTS (... AND NOT is_deleted). Precisa ficar ANTES do CountAsync,
+        // senão o total contaria lançamentos de contas excluídas que não aparecem na página.
+        var transactions = db.Transactions.AsNoTracking()
+            .Where(t => db.Accounts.Any(a => a.Id == t.AccountId));
         if (q.AccountId is not null) transactions = transactions.Where(t => t.AccountId == q.AccountId);
         if (q.CategoryId is not null) transactions = transactions.Where(t => t.CategoryId == q.CategoryId);
         if (q.Type is not null) transactions = transactions.Where(t => t.Type == q.Type);

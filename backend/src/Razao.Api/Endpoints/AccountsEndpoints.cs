@@ -39,6 +39,10 @@ public static class AccountsEndpoints
                 ICommandHandler<SetAccountArchivedCommand, Guid> handler, CancellationToken ct) =>
                 (await handler.Handle(new SetAccountArchivedCommand(id, false), ct)).Match(_ => Results.NoContent()));
 
+        group.MapDelete("/{id:guid}", async ([AsParameters] DeleteAccountCommand command,
+                ICommandHandler<DeleteAccountCommand, Guid> handler, CancellationToken ct) =>
+                (await handler.Handle(command, ct)).Match(_ => Results.NoContent()));
+
         return app;
     }
 }

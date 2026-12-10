@@ -1,3 +1,4 @@
+using System.Globalization;
 using Razao.Domain.Common;
 
 namespace Razao.Domain.Accounts;
@@ -13,6 +14,8 @@ public sealed class Account : Entity
     public decimal InitialBalance { get; private set; }
     public string Color { get; private set; } = "#6366f1";
     public bool IsArchived { get; private set; }
+    public bool IsDeleted { get; private set; }
+    public DateTimeOffset? DeletedAt { get; private set; }
 
     public static Result<Account> Create(
         string name, AccountType type, string? institution, decimal initialBalance, string? color)
@@ -45,10 +48,30 @@ public sealed class Account : Entity
 
     public void Archive() => IsArchived = true;
     public void Unarchive() => IsArchived = false;
+
+    /// <summary>
+    /// Soft delete: a conta some das listas, mas o histórico continua no banco
+    /// (transferências aparecem no extrato da outra conta). Só para contas arquivadas e zeradas.
+    /// O saldo vem de fora porque é calculado a partir das transações (o domínio não acessa o banco).
+    /// </summary>
+    public Result Delete(decimal currentBalance)
+    {
+        if (!IsArchived) return AccountErrors.MustBeArchivedToDelete;
+        if (currentBalance != 0) return AccountErrors.BalanceNotZero(currentBalance);
+
+        IsDeleted = true;
+        DeletedAt = DateTimeOffset.UtcNow;
+        return Result.Success();
+    }
 }
 
 public static class AccountErrors
 {
+    private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
+
     public static readonly Error NameRequired = Error.Validation("Account.NameRequired", "O nome da conta é obrigatório.");
+    public static readonly Error MustBeArchivedToDelete = Error.Conflict("Account.MustBeArchivedToDelete", "Arquive a conta antes de excluí-la.");
+    public static Error BalanceNotZero(decimal balance) => Error.Conflict("Account.BalanceNotZero",
+        $"Só é possível excluir contas com saldo zerado (saldo atual: R$ {balance.ToString("N2", PtBr)}).");
     public static Error NotFound(Guid id) => Error.NotFound("Account.NotFound", $"Conta '{id}' não encontrada.");
 }

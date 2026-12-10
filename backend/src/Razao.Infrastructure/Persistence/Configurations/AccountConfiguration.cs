@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Razao.Application.Abstractions;
 using Razao.Domain.Accounts;
 
 namespace Razao.Infrastructure.Persistence.Configurations;
@@ -15,5 +16,9 @@ internal sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
         builder.Property(a => a.Currency).HasMaxLength(3).IsRequired();
         builder.Property(a => a.InitialBalance).HasPrecision(18, 2);
         builder.Property(a => a.Color).HasMaxLength(7).IsRequired();
+
+        // Toda query em Accounts ignora contas excluídas, a menos que peça explicitamente:
+        // db.Accounts.IgnoreQueryFilters([QueryFilters.SoftDelete])
+        builder.HasQueryFilter(QueryFilters.SoftDelete, a => !a.IsDeleted);
     }
 }
