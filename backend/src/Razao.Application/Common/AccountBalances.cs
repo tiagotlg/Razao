@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Razao.Application.Abstractions;
+using Razao.Domain.Accounts;
 using Razao.Domain.Transactions;
 
 namespace Razao.Application.Common;
@@ -28,5 +29,17 @@ internal static class AccountBalances
                     : -t.Amount)
             })
             .ToDictionaryAsync(x => x.AccountId, x => x.Total, ct);
+    }
+
+    /// <summary>
+    /// Saldo somado das contas informadas no fim do dia <paramref name="until"/>.
+    /// Extrato (saldo de abertura) e dashboard (card Saldo) usam a mesma função, então nunca divergem.
+    /// </summary>
+    public static async Task<decimal> GetBalanceAtAsync(
+        IAppDbContext db, IQueryable<Account> accounts, DateOnly until, CancellationToken ct)
+    {
+        var initialBalances = await accounts.Select(a => new { a.Id, a.InitialBalance }).ToListAsync(ct);
+        var movements = await GetMovementsAsync(db, until, ct);
+        return initialBalances.Sum(a => a.InitialBalance + movements.GetValueOrDefault(a.Id));
     }
 }

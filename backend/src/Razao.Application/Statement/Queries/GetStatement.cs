@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Razao.Application.Abstractions;
 using Razao.Application.Common;
-using Razao.Domain.Accounts;
 using Razao.Domain.Common;
 using Razao.Domain.Transactions;
 
@@ -17,28 +16,19 @@ internal sealed class GetStatementHandler(IAppDbContext db, TimeProvider clock)
 {
     public async Task<Result<StatementDto>> Handle(GetStatementQuery query, CancellationToken cancellationToken)
     {
-        var today = clock.Today();
-        var year = query.Year ?? today.Year;
-        var month = query.Month ?? today.Month;
-        if (month is < 1 or > 12 || year is < 2000 or > 2100)
-            return StatementErrors.InvalidPeriod;
+        var period = MonthPeriod.Resolve(query.Year, query.Month, clock);
+        if (period.IsFailure)
+            return period.Error!;
+        var (firstDay, lastDay) = (period.Value.FirstDay, period.Value.LastDay);
 
-        var firstDay = new DateOnly(year, month, 1);
-        var lastDay = firstDay.AddMonths(1).AddDays(-1);
+        // 1. Contas do dropdown ("Todos" ou uma), sem as excluídas.
+        var scope = await AccountScope.ResolveAsync(db, query.AccountId, cancellationToken);
+        if (scope.IsFailure)
+            return scope.Error!;
+        var accounts = scope.Value;
 
-        // 1. Contas visíveis: db.Accounts já aplica o filtro SoftDelete (arquivadas continuam).
-        var accounts = db.Accounts.AsNoTracking();
-        if (query.AccountId is not null)
-        {
-            accounts = accounts.Where(a => a.Id == query.AccountId);
-            if (!await accounts.AnyAsync(cancellationToken))
-                return AccountErrors.NotFound(query.AccountId.Value);
-        }
-
-        // 2. Saldo de abertura = saldo no último dia do mês anterior (mesma regra da lista de contas).
-        var initialBalances = await accounts.Select(a => new { a.Id, a.InitialBalance }).ToListAsync(cancellationToken);
-        var movementsBefore = await AccountBalances.GetMovementsAsync(db, until: firstDay.AddDays(-1), cancellationToken);
-        var openingBalance = initialBalances.Sum(a => a.InitialBalance + movementsBefore.GetValueOrDefault(a.Id));
+        // 2. Saldo de abertura = saldo no último dia do mês anterior.
+        var openingBalance = await AccountBalances.GetBalanceAtAsync(db, accounts, firstDay.AddDays(-1), cancellationToken);
 
         // 3. Lançamentos do mês. O join com "accounts" (filtrado) deixa de fora as contas excluídas.
         var rows = await (
@@ -91,7 +81,7 @@ internal sealed class GetStatementHandler(IAppDbContext db, TimeProvider clock)
         var days = StatementBuilder.BuildDays(openingBalance, entries);
         var closingBalance = openingBalance + entries.Sum(e => e.SignedAmount);
 
-        return new StatementDto(query.AccountId, year, month, openingBalance, closingBalance, days);
+        return new StatementDto(query.AccountId, period.Value.Year, period.Value.Month, openingBalance, closingBalance, days);
     }
 
     private static StatementEntryKind ToKind(TransactionType type) => type switch

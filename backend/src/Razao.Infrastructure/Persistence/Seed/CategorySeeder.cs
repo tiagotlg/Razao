@@ -26,6 +26,7 @@ internal static class CategorySeeder
         ("Assinaturas",       CategoryKind.Expense, "subscriptions",   "#14b8a6"),
         ("Contas e serviços", CategoryKind.Expense, "receipt_long",    "#64748b"),
         ("Impostos e taxas",  CategoryKind.Expense, "account_balance", "#78716c"),
+        ("Saque",             CategoryKind.Expense, "local_atm",       "#a16207"),
         ("Outras despesas",   CategoryKind.Expense, "more_horiz",      "#94a3b8"),
 
         // Receitas
