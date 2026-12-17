@@ -1,0 +1,86 @@
+<!-- Lista do menu: usada no menu fixo (telas grandes) e na gaveta (celular) -->
+<ng-template #nav>
+  <nav class="flex flex-col gap-1">
+    @for (item of navItems; track item.route) {
+      <a
+        [routerLink]="item.route"
+        routerLinkActive="bg-highlight font-semibold"
+        [routerLinkActiveOptions]="{ exact: !!item.exact }"
+        (click)="drawerOpen.set(false)"
+        class="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-emphasis transition-colors"
+      >
+        <i [class]="item.icon"></i>
+        <span>{{ item.label }}</span>
+      </a>
+    }
+  </nav>
+</ng-template>
+
+<ng-template #brand>
+  <div class="flex items-center gap-2 px-3 py-2">
+    <i class="pi pi-wallet text-2xl text-primary"></i>
+    <span class="text-xl font-semibold">Razão</span>
+  </div>
+</ng-template>
+
+<div class="flex h-screen">
+  <!-- Menu fixo: só em telas grandes (lg = 1024px+) -->
+  <aside class="hidden lg:flex w-60 shrink-0 flex-col gap-4 p-3 border-r border-surface">
+    <ng-container [ngTemplateOutlet]="brand" />
+    <ng-container [ngTemplateOutlet]="nav" />
+  </aside>
+
+  <!-- Gaveta: no celular -->
+  <p-drawer [visible]="drawerOpen()" (visibleChange)="drawerOpen.set($event)" styleClass="w-64">
+    <ng-template #header>
+      <ng-container [ngTemplateOutlet]="brand" />
+    </ng-template>
+    <ng-container [ngTemplateOutlet]="nav" />
+  </p-drawer>
+
+  <div class="flex flex-1 flex-col min-w-0">
+    <header class="flex items-center gap-2 px-4 py-3 border-b border-surface">
+      <p-button
+        class="lg:hidden"
+        icon="pi pi-bars"
+        [text]="true"
+        severity="secondary"
+        ariaLabel="Abrir menu"
+        (onClick)="drawerOpen.set(true)"
+      />
+      <h1 class="text-lg font-semibold truncate">{{ pageTitle() }}</h1>
+
+      <div class="flex-1"></div>
+
+      <app-account-selector />
+
+      <!-- Novo lançamento: a janela chega na Etapa 8 -->
+      <p-button icon="pi pi-plus" [rounded]="true" ariaLabel="Novo lançamento" pTooltip="Novo lançamento" tooltipPosition="bottom" [disabled]="true" />
+
+      <p-button
+        [icon]="theme.isDark() ? 'pi pi-sun' : 'pi pi-moon'"
+        [text]="true"
+        [rounded]="true"
+        severity="secondary"
+        [ariaLabel]="theme.isDark() ? 'Usar tema claro' : 'Usar tema escuro'"
+        [pTooltip]="theme.isDark() ? 'Tema claro' : 'Tema escuro'"
+        tooltipPosition="bottom"
+        (onClick)="theme.toggle()"
+      />
+      <p-button
+        icon="pi pi-sign-out"
+        [text]="true"
+        [rounded]="true"
+        severity="secondary"
+        ariaLabel="Sair"
+        pTooltip="Sair"
+        tooltipPosition="bottom"
+        (onClick)="auth.logout()"
+      />
+    </header>
+
+    <main class="flex-1 overflow-auto p-4 lg:p-6">
+      <router-outlet />
+    </main>
+  </div>
+</div>

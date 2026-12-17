@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- "app-dark": tema escuro por padrão. Depois que o Angular sobe, o ThemeService controla essa classe. -->
+<html lang="pt-BR" class="app-dark">
+<head>
+  <meta charset="utf-8">
+  <title>Razão</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <!-- Aplica o tema salvo ANTES do Angular carregar, para a tela não "piscar" escura quem escolheu o claro -->
+  <script>
+    if (localStorage.getItem('razao.theme') === 'light') document.documentElement.classList.remove('app-dark');
+  </script>
+</head>
+<body>
+  <app-root></app-root>
+</body>
+</html>

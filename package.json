@@ -3,9 +3,14 @@
   "private": true,
   "description": "Atalhos de desenvolvimento do monorepo Razão (backend .NET + frontend Angular)",
   "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,magenta \"npm run api\" \"npm run web\"",
     "api": "dotnet run --project backend/src/Razao.Api --launch-profile http",
+    "web": "npm --prefix frontend start",
     "db:up": "docker compose up -d",
     "db:down": "docker compose stop",
-    "test": "dotnet test backend"
+    "test": "dotnet test backend && npm --prefix frontend test -- --watch=false"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.5"
   }
 }

@@ -1,0 +1,49 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Button } from 'primeng/button';
+import { Drawer } from 'primeng/drawer';
+import { Tooltip } from 'primeng/tooltip';
+import { filter, map } from 'rxjs';
+
+import { AuthService } from '../auth/auth.service';
+import { ThemeService } from '../theme/theme.service';
+import { AccountSelector } from './account-selector';
+import { NAV_ITEMS } from './nav-items';
+
+/**
+ * A "moldura" das páginas logadas: menu lateral + topbar + <router-outlet>.
+ * É criada uma vez; ao trocar de página só o conteúdo do outlet muda.
+ */
+@Component({
+  selector: 'app-shell',
+  imports: [AccountSelector, Button, Drawer, NgTemplateOutlet, RouterLink, RouterLinkActive, RouterOutlet, Tooltip],
+  templateUrl: './shell.html',
+})
+export class Shell {
+  protected readonly auth = inject(AuthService);
+  protected readonly theme = inject(ThemeService);
+  private readonly router = inject(Router);
+
+  protected readonly navItems = NAV_ITEMS;
+  /** Gaveta do menu no celular. */
+  protected readonly drawerOpen = signal(false);
+
+  /** URL atual como signal (sem query string), atualizada a cada navegação. */
+  private readonly path = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => this.currentPath()),
+    ),
+    { initialValue: this.currentPath() },
+  );
+
+  protected readonly pageTitle = computed(
+    () => this.navItems.find((item) => item.route === this.path())?.label ?? 'Razão',
+  );
+
+  private currentPath(): string {
+    return this.router.url.split('?')[0];
+  }
+}
