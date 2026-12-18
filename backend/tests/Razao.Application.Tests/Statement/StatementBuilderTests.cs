@@ -22,7 +22,7 @@ public class StatementBuilderTests
         CounterpartAccountId: null, CounterpartAccountName: null, CounterpartDeleted: false,
         TransferGroupId: transferGroup);
 
-    // ---------- BuildDays (TODO do Tiago) ----------
+    // ---------- BuildDays ----------
 
     [Fact]
     public void BuildDays_NoEntries_ReturnsNoDays()

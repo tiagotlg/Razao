@@ -1,13 +1,20 @@
-import { httpResource } from '@angular/common/http';
+import { HttpClient, httpResource } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import { Observable, tap } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
-import { Account } from './account.models';
+import { Account, AccountInput } from './account.models';
 
-/** Contas do usuário, carregadas uma vez e compartilhadas por quem precisar (seletor da topbar, página Contas...). */
+const BASE_URL = '/api/accounts';
+
+/**
+ * Contas do usuário, carregadas uma vez e compartilhadas por quem precisar (seletor da topbar, página Contas...).
+ * Toda alteração recarrega a lista: assim a página e o dropdown da topbar se atualizam juntos.
+ */
 @Injectable({ providedIn: 'root' })
 export class AccountsService {
   private readonly auth = inject(AuthService);
+  private readonly http = inject(HttpClient);
 
   /**
    * Ativas e arquivadas (o seletor mostra as arquivadas no fim).
@@ -15,11 +22,32 @@ export class AccountsService {
    * ao logar, o httpResource percebe a mudança e busca sozinho.
    */
   readonly list = httpResource<Account[]>(() =>
-    this.auth.isAuthenticated() ? '/api/accounts?includeArchived=true' : undefined,
+    this.auth.isAuthenticated() ? `${BASE_URL}?includeArchived=true` : undefined,
   );
 
-  /** Para depois de criar/editar/arquivar uma conta (Etapa 8). */
   reload(): void {
     this.list.reload();
+  }
+
+  /** A API responde 201 com { id } da conta criada. */
+  create(input: AccountInput): Observable<{ id: string }> {
+    return this.http.post<{ id: string }>(BASE_URL, input).pipe(tap(() => this.reload()));
+  }
+
+  update(id: string, input: AccountInput): Observable<void> {
+    return this.http.put<void>(`${BASE_URL}/${id}`, input).pipe(tap(() => this.reload()));
+  }
+
+  archive(id: string): Observable<void> {
+    return this.http.post<void>(`${BASE_URL}/${id}/archive`, null).pipe(tap(() => this.reload()));
+  }
+
+  unarchive(id: string): Observable<void> {
+    return this.http.post<void>(`${BASE_URL}/${id}/unarchive`, null).pipe(tap(() => this.reload()));
+  }
+
+  /** Quem decide se pode excluir é a API (409 com a explicação quando não pode). */
+  delete(id: string): Observable<void> {
+    return this.http.delete<void>(`${BASE_URL}/${id}`).pipe(tap(() => this.reload()));
   }
 }

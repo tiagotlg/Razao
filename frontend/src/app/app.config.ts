@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import Aura from '@primeuix/themes/aura';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 
 import { routes } from './app.routes';
@@ -33,6 +34,9 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
     { provide: LOCALE_ID, useValue: 'pt-BR' },
     { provide: DEFAULT_CURRENCY_CODE, useValue: 'BRL' },
+    // Toasts e confirmações do app inteiro (o <p-toast> e o <p-confirmdialog> ficam no shell)
+    MessageService,
+    ConfirmationService,
     providePrimeNG({
       // Chave da licença: fica em primeui-license.ts, fora do git
       license: PRIMEUI_LICENSE || undefined,

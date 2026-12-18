@@ -6,10 +6,14 @@ using Razao.Domain.Transactions;
 
 namespace Razao.Application.Transactions.Queries;
 
+/// <param name="Types">
+/// Um ou mais tipos (?types=Income ou ?types=TransferIn&amp;types=TransferOut). Vazio = todos.
+/// Lista porque o filtro "Transferências" da tela precisa das duas pernas.
+/// </param>
 public sealed record GetTransactionsQuery(
     Guid? AccountId = null,
     Guid? CategoryId = null,
-    TransactionType? Type = null,
+    TransactionType[]? Types = null,
     DateOnly? From = null,
     DateOnly? To = null,
     string? Search = null,
@@ -33,7 +37,7 @@ internal sealed class GetTransactionsHandler(IAppDbContext db)
             .Where(t => db.Accounts.Any(a => a.Id == t.AccountId));
         if (q.AccountId is not null) transactions = transactions.Where(t => t.AccountId == q.AccountId);
         if (q.CategoryId is not null) transactions = transactions.Where(t => t.CategoryId == q.CategoryId);
-        if (q.Type is not null) transactions = transactions.Where(t => t.Type == q.Type);
+        if (q.Types is { Length: > 0 }) transactions = transactions.Where(t => q.Types.Contains(t.Type));
         if (q.From is not null) transactions = transactions.Where(t => t.Date >= q.From);
         if (q.To is not null) transactions = transactions.Where(t => t.Date <= q.To);
         if (!string.IsNullOrWhiteSpace(q.Search))

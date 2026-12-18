@@ -3,10 +3,13 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Button } from 'primeng/button';
+import { ConfirmDialog } from 'primeng/confirmdialog';
 import { Drawer } from 'primeng/drawer';
+import { Toast } from 'primeng/toast';
 import { Tooltip } from 'primeng/tooltip';
 import { filter, map } from 'rxjs';
 
+import { TransactionFormDialog } from '../../features/transactions/transaction-form-dialog';
 import { AuthService } from '../auth/auth.service';
 import { ThemeService } from '../theme/theme.service';
 import { AccountSelector } from './account-selector';
@@ -18,7 +21,19 @@ import { NAV_ITEMS } from './nav-items';
  */
 @Component({
   selector: 'app-shell',
-  imports: [AccountSelector, Button, Drawer, NgTemplateOutlet, RouterLink, RouterLinkActive, RouterOutlet, Tooltip],
+  imports: [
+    AccountSelector,
+    Button,
+    ConfirmDialog,
+    Drawer,
+    NgTemplateOutlet,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    Toast,
+    Tooltip,
+    TransactionFormDialog,
+  ],
   templateUrl: './shell.html',
 })
 export class Shell {
@@ -29,6 +44,8 @@ export class Shell {
   protected readonly navItems = NAV_ITEMS;
   /** Gaveta do menu no celular. */
   protected readonly drawerOpen = signal(false);
+  /** Janela "Novo lançamento" do botão + (disponível em qualquer página). */
+  protected readonly newTransactionOpen = signal(false);
 
   /** URL atual como signal (sem query string), atualizada a cada navegação. */
   private readonly path = toSignal(

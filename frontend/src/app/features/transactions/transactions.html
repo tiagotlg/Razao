@@ -1,0 +1,167 @@
+<div class="flex flex-col gap-4">
+  <!-- Navegação de mês -->
+  <div class="flex flex-wrap items-center gap-2">
+    <p-button icon="pi pi-chevron-left" [rounded]="true" [text]="true" severity="secondary"
+      ariaLabel="Mês anterior" (onClick)="previousMonth()" />
+    <h2 class="text-lg font-semibold min-w-44 text-center">{{ monthTitle() }}</h2>
+    <p-button icon="pi pi-chevron-right" [rounded]="true" [text]="true" severity="secondary"
+      ariaLabel="Próximo mês" (onClick)="nextMonth()" />
+    @if (!isCurrentMonth()) {
+      <p-button label="Mês atual" [text]="true" size="small" (onClick)="goToCurrentMonth()" />
+    }
+  </div>
+
+  <!-- Filtros -->
+  <div class="flex flex-wrap items-center gap-3">
+    <p-select
+      [options]="categoryGroups()"
+      [group]="true"
+      optionGroupLabel="label"
+      optionGroupChildren="items"
+      optionLabel="name"
+      optionValue="id"
+      [ngModel]="categoryId()"
+      (ngModelChange)="categoryId.set($event ?? null)"
+      [showClear]="true"
+      [filter]="true"
+      filterBy="name"
+      placeholder="Todas as categorias"
+      styleClass="w-56"
+      appendTo="body"
+      ariaLabel="Filtrar por categoria"
+    >
+      <ng-template #selectedItem let-category>
+        <div class="flex items-center gap-2">
+          <i [class]="iconClass(category.icon)" [style.color]="category.color"></i>
+          <span>{{ category.name }}</span>
+        </div>
+      </ng-template>
+      <ng-template #item let-category>
+        <div class="flex items-center gap-2">
+          <i [class]="iconClass(category.icon)" [style.color]="category.color"></i>
+          <span>{{ category.name }}</span>
+        </div>
+      </ng-template>
+    </p-select>
+
+    <p-select
+      [options]="typeOptions"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="type()"
+      (ngModelChange)="type.set($event ?? null)"
+      [showClear]="true"
+      placeholder="Todos os tipos"
+      styleClass="w-44"
+      appendTo="body"
+      ariaLabel="Filtrar por tipo"
+    />
+
+    <p-iconfield class="w-64">
+      <p-inputicon class="pi pi-search" />
+      <input
+        pInputText
+        type="search"
+        class="w-full"
+        placeholder="Buscar descrição..."
+        [ngModel]="searchText()"
+        (ngModelChange)="searchText.set($event)"
+        aria-label="Buscar pela descrição"
+      />
+    </p-iconfield>
+
+    @if (hasExtraFilters()) {
+      <p-button label="Limpar filtros" icon="pi pi-filter-slash" [text]="true" size="small" (onClick)="clearFilters()" />
+    }
+  </div>
+
+  @if (result.error()) {
+    <div class="rounded-lg border border-red-500/40 p-4 text-red-500">
+      Não foi possível carregar os lançamentos.
+      <p-button label="Tentar de novo" [text]="true" size="small" (onClick)="result.reload()" />
+    </div>
+  } @else {
+    <p-table
+      [value]="rows()"
+      [lazy]="true"
+      [paginator]="true"
+      [rows]="pageSize"
+      [first]="first()"
+      [totalRecords]="total()"
+      [loading]="result.isLoading()"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="{first}–{last} de {totalRecords}"
+      (onLazyLoad)="onLazyLoad($event)"
+      [tableStyle]="{ 'table-layout': 'fixed' }"
+      dataKey="id"
+    >
+      <ng-template #header>
+        <tr>
+          <th class="w-20">Data</th>
+          <th>Descrição</th>
+          <th class="hidden md:table-cell w-48">Categoria</th>
+          <th class="hidden lg:table-cell w-36">Conta</th>
+          <th class="w-36 text-right">Valor</th>
+          <th class="w-24"><span class="sr-only">Ações</span></th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-transaction>
+        <tr>
+          <td class="tabular-nums">{{ transaction.date | date: 'dd/MM' }}</td>
+          <td>
+            <div class="font-medium truncate">{{ transaction.description }}</div>
+            @if (transaction.notes) {
+              <div class="text-sm text-muted-color truncate">{{ transaction.notes }}</div>
+            }
+          </td>
+          <td class="hidden md:table-cell">
+            @if (isTransfer(transaction)) {
+              <span class="flex items-center gap-2 text-muted-color">
+                <i class="pi pi-arrow-right-arrow-left"></i>
+                Transferência ({{ transaction.type === 'TransferIn' ? 'entrada' : 'saída' }})
+              </span>
+            } @else if (transaction.categoryName) {
+              <span class="flex items-center gap-2 min-w-0">
+                <i [class]="iconClass(transaction.categoryIcon)" [style.color]="transaction.categoryColor"></i>
+                <span class="truncate">{{ transaction.categoryName }}</span>
+              </span>
+            } @else {
+              <span class="text-muted-color">Sem categoria</span>
+            }
+          </td>
+          <td class="hidden lg:table-cell truncate">{{ transaction.accountName }}</td>
+          <td
+            class="text-right tabular-nums whitespace-nowrap font-medium"
+            [class.text-green-500]="transaction.signedAmount > 0"
+            [class.text-red-500]="transaction.signedAmount < 0"
+          >
+            {{ transaction.signedAmount | currency }}
+          </td>
+          <td class="text-right whitespace-nowrap">
+            @if (!isTransfer(transaction)) {
+              <p-button icon="pi pi-pencil" [rounded]="true" [text]="true" severity="secondary"
+                [ariaLabel]="'Editar ' + transaction.description" (onClick)="openEdit(transaction)" />
+            }
+            <p-button icon="pi pi-trash" [rounded]="true" [text]="true" severity="secondary"
+              [ariaLabel]="'Excluir ' + transaction.description" (onClick)="confirmDelete(transaction)" />
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="6" class="text-center text-muted-color py-8">
+            @if (hasExtraFilters()) {
+              Nenhum lançamento em {{ monthTitle() }} com esses filtros.
+            } @else {
+              Nenhum lançamento em {{ monthTitle() }}.
+            }
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  }
+</div>
+
+<app-transaction-form-dialog [(visible)]="formOpen" [transaction]="editing()" />

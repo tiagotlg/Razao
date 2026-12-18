@@ -1,0 +1,94 @@
+<div class="flex flex-col gap-6 max-w-4xl">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <p class="text-muted-color">Suas contas bancárias e o saldo atual de cada uma.</p>
+    <p-button label="Nova conta" icon="pi pi-plus" (onClick)="openCreate()" />
+  </div>
+
+  @if (accounts.list.error()) {
+    <div class="rounded-lg border border-red-500/40 p-4 text-red-500">
+      Não foi possível carregar as contas.
+      <p-button label="Tentar de novo" [text]="true" size="small" (onClick)="accounts.reload()" />
+    </div>
+  } @else {
+    <p-table [value]="active()" [tableStyle]="{ 'table-layout': 'fixed' }" [loading]="accounts.list.isLoading() && !accounts.list.hasValue()" dataKey="id">
+      <ng-template #header>
+        <tr>
+          <th>Conta</th>
+          <th class="hidden sm:table-cell w-32">Tipo</th>
+          <th class="text-right w-40">Saldo atual</th>
+          <th class="w-24"><span class="sr-only">Ações</span></th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-account>
+        <tr>
+          <td>
+            <div class="flex items-center gap-3">
+              <span class="size-3 shrink-0 rounded-full" [style.background-color]="account.color"></span>
+              <div class="min-w-0">
+                <div class="font-medium truncate">{{ account.name }}</div>
+                @if (account.institution) {
+                  <div class="text-sm text-muted-color truncate">{{ account.institution }}</div>
+                }
+              </div>
+            </div>
+          </td>
+          <td class="hidden sm:table-cell">{{ typeLabel(account.type) }}</td>
+          <td class="text-right tabular-nums whitespace-nowrap" [class.text-red-500]="account.currentBalance < 0">
+            {{ account.currentBalance | currency }}
+          </td>
+          <td class="text-right whitespace-nowrap">
+            <p-button icon="pi pi-pencil" [rounded]="true" [text]="true" severity="secondary"
+              [ariaLabel]="'Editar ' + account.name" (onClick)="openEdit(account)" />
+            <p-button icon="pi pi-ellipsis-v" [rounded]="true" [text]="true" severity="secondary"
+              [ariaLabel]="'Mais ações para ' + account.name" (onClick)="openMenu($event, account)" />
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="4" class="text-center text-muted-color py-8">
+            Nenhuma conta ativa. Crie a primeira em "Nova conta".
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+
+    @if (archived().length > 0) {
+      <section class="flex flex-col gap-2">
+        <button
+          type="button"
+          class="flex items-center gap-2 self-start text-sm font-medium text-muted-color hover:text-color"
+          [attr.aria-expanded]="showArchived()"
+          (click)="showArchived.update((open) => !open)"
+        >
+          <i class="pi" [class.pi-chevron-right]="!showArchived()" [class.pi-chevron-down]="showArchived()"></i>
+          Arquivadas ({{ archived().length }})
+        </button>
+
+        @if (showArchived()) {
+          <p-table [value]="archived()" [tableStyle]="{ 'table-layout': 'fixed' }" dataKey="id">
+            <ng-template #body let-account>
+              <tr class="opacity-70">
+                <td class="w-auto">
+                  <div class="flex items-center gap-3">
+                    <span class="size-3 shrink-0 rounded-full" [style.background-color]="account.color"></span>
+                    <span class="truncate">{{ account.name }}</span>
+                  </div>
+                </td>
+                <td class="hidden sm:table-cell w-32">{{ typeLabel(account.type) }}</td>
+                <td class="text-right tabular-nums whitespace-nowrap w-40">{{ account.currentBalance | currency }}</td>
+                <td class="w-24 text-right">
+                  <p-button icon="pi pi-ellipsis-v" [rounded]="true" [text]="true" severity="secondary"
+                    [ariaLabel]="'Mais ações para ' + account.name" (onClick)="openMenu($event, account)" />
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        }
+      </section>
+    }
+  }
+</div>
+
+<p-menu #actionsMenu [model]="menuItems()" [popup]="true" appendTo="body" />
+<app-account-form-dialog [(visible)]="formOpen" [account]="editing()" />

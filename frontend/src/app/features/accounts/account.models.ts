@@ -12,3 +12,12 @@ export interface Account {
   color: string;
   isArchived: boolean;
 }
+
+/** Corpo do POST /api/accounts e do PUT /api/accounts/{id} (CreateAccountRequest / UpdateAccountRequest). */
+export interface AccountInput {
+  name: string;
+  type: AccountType;
+  institution: string | null;
+  initialBalance: number;
+  color: string | null;
+}

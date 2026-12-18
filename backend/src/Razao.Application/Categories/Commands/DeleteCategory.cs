@@ -14,8 +14,6 @@ internal sealed class DeleteCategoryHandler(IAppDbContext db) : ICommandHandler<
         var category = await db.Categories.FindAsync([command.Id], cancellationToken);
         if (category is null)
             return CategoryErrors.NotFound(command.Id);
-        if (category.IsSystem)
-            return CategoryErrors.SystemCategoryLocked;
         if (await db.Transactions.AnyAsync(t => t.CategoryId == command.Id, cancellationToken))
             return CategoryErrors.InUse;
 

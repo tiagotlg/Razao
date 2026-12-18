@@ -1,0 +1,84 @@
+<div class="flex flex-col gap-4 max-w-4xl">
+  <!-- Navegação de mês -->
+  <div class="flex flex-wrap items-center gap-2">
+    <p-button icon="pi pi-chevron-left" [rounded]="true" [text]="true" severity="secondary"
+      ariaLabel="Mês anterior" (onClick)="previousMonth()" />
+    <h2 class="text-lg font-semibold min-w-44 text-center">{{ monthTitle() }}</h2>
+    <p-button icon="pi pi-chevron-right" [rounded]="true" [text]="true" severity="secondary"
+      ariaLabel="Próximo mês" (onClick)="nextMonth()" />
+    @if (!isCurrentMonth()) {
+      <p-button label="Mês atual" [text]="true" size="small" (onClick)="goToCurrentMonth()" />
+    }
+  </div>
+
+  @if (result.error()) {
+    <div class="rounded-lg border border-red-500/40 p-4 text-red-500">
+      Não foi possível carregar o extrato.
+      <p-button label="Tentar de novo" [text]="true" size="small" (onClick)="result.reload()" />
+    </div>
+  } @else if (statement(); as data) {
+    <!-- Resumo do mês -->
+    <div class="grid grid-cols-2 gap-3">
+      <div class="rounded-lg border border-surface p-4">
+        <div class="text-sm text-muted-color">Saldo anterior</div>
+        <div class="text-xl font-semibold tabular-nums">{{ data.openingBalance | currency }}</div>
+      </div>
+      <div class="rounded-lg border border-surface p-4">
+        <div class="text-sm text-muted-color">{{ isCurrentMonth() ? 'Saldo atual' : 'Saldo no fim do mês' }}</div>
+        <div class="text-xl font-semibold tabular-nums" [class.text-red-500]="data.closingBalance < 0">
+          {{ data.closingBalance | currency }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Dias (do mais recente para o mais antigo) -->
+    @for (day of data.days; track day.date) {
+      <section class="rounded-lg border border-surface">
+        <header class="flex items-center justify-between gap-3 border-b border-surface px-4 py-2 bg-emphasis rounded-t-lg">
+          <h3 class="font-semibold">{{ dayLabel(day.date) }}</h3>
+          <div class="text-sm tabular-nums">
+            <span class="text-muted-color">Saldo do dia</span>
+            <span class="ml-2 font-semibold" [class.text-red-500]="day.balance < 0">{{ day.balance | currency }}</span>
+          </div>
+        </header>
+
+        <ul>
+          @for (entry of day.entries; track entry.id) {
+            <li class="flex items-center gap-3 px-4 py-3 border-b border-surface last:border-b-0">
+              <span class="flex size-8 shrink-0 items-center justify-center rounded-full text-white"
+                [style.background-color]="entryIconColor(entry)">
+                <i [class]="entryIconClass(entry)"></i>
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="font-medium truncate">{{ entry.description }}</div>
+                <div class="text-sm text-muted-color truncate">
+                  {{ entryDetail(entry) }}
+                  @if (isAllAccounts() && entry.kind !== 'Transfer') {
+                    · {{ entry.accountName }}
+                  }
+                </div>
+              </div>
+              @if (entry.kind === 'Transfer') {
+                <!-- Neutra: o dinheiro só mudou de conta, o total não muda -->
+                <span class="tabular-nums whitespace-nowrap text-muted-color">{{ entry.amount | currency }}</span>
+              } @else {
+                <span class="tabular-nums whitespace-nowrap font-medium"
+                  [class.text-green-500]="entry.signedAmount > 0" [class.text-red-500]="entry.signedAmount < 0">
+                  {{ entry.signedAmount | currency }}
+                </span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      <div class="rounded-lg border border-surface p-8 text-center text-muted-color">
+        Nenhuma movimentação em {{ monthTitle() }}.
+      </div>
+    }
+  } @else {
+    <div class="p-8 text-center text-muted-color">
+      <i class="pi pi-spin pi-spinner mr-2"></i>Carregando o extrato...
+    </div>
+  }
+</div>

@@ -54,8 +54,9 @@
 
       <app-account-selector />
 
-      <!-- Novo lançamento: a janela chega na Etapa 8 -->
-      <p-button icon="pi pi-plus" [rounded]="true" ariaLabel="Novo lançamento" pTooltip="Novo lançamento" tooltipPosition="bottom" [disabled]="true" />
+      <!-- Novo lançamento: abre a janela de qualquer página -->
+      <p-button icon="pi pi-plus" [rounded]="true" ariaLabel="Novo lançamento" pTooltip="Novo lançamento"
+        tooltipPosition="bottom" (onClick)="newTransactionOpen.set(true)" />
 
       <p-button
         [icon]="theme.isDark() ? 'pi pi-sun' : 'pi pi-moon'"
@@ -84,3 +85,10 @@
     </main>
   </div>
 </div>
+
+<!-- Avisos (toast) e confirmações usados pelas páginas: um só para o app inteiro -->
+<!-- top deslocado para o toast não cobrir a topbar -->
+<p-toast position="top-right" [style]="{ top: '4.5rem' }" />
+<p-confirmdialog [style]="{ width: '26rem' }" [breakpoints]="{ '640px': '95vw' }" />
+
+<app-transaction-form-dialog [(visible)]="newTransactionOpen" />

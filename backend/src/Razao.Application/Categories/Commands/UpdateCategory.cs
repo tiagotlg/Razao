@@ -1,4 +1,5 @@
 using FluentValidation;
+using Microsoft.EntityFrameworkCore;
 using Razao.Application.Abstractions;
 using Razao.Domain.Categories;
 using Razao.Domain.Common;
@@ -27,7 +28,8 @@ internal sealed class UpdateCategoryHandler(IAppDbContext db) : ICommandHandler<
         if (category is null)
             return CategoryErrors.NotFound(command.Id);
 
-        var result = category.Update(command.Name, command.Icon, command.Color);
+        var isInUse = await db.Transactions.AnyAsync(t => t.CategoryId == command.Id, cancellationToken);
+        var result = category.Update(command.Name, command.Icon, command.Color, isInUse);
         if (result.IsFailure)
             return result.Error!;
 

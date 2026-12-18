@@ -1,0 +1,88 @@
+<p-dialog
+  [(visible)]="visible"
+  [header]="isEditing() ? 'Editar conta' : 'Nova conta'"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '30rem' }"
+  [breakpoints]="{ '640px': '95vw' }"
+>
+  <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4 pt-1">
+    <!-- Botão invisível: faz o Enter dentro do formulário salvar -->
+    <button type="submit" class="hidden" aria-hidden="true" tabindex="-1"></button>
+    <div class="flex flex-col gap-1">
+      <label for="account-name" class="text-sm font-medium">Nome</label>
+      <input pInputText id="account-name" formControlName="name" placeholder="Ex.: Nubank" autocomplete="off" />
+      @if (showError('name', 'required')) {
+        <small class="text-red-500">Informe o nome da conta.</small>
+      }
+      @if (showError('name', 'maxlength')) {
+        <small class="text-red-500">Máximo de {{ nameMaxLength }} caracteres.</small>
+      }
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="flex flex-col gap-1">
+        <label for="account-type" class="text-sm font-medium">Tipo</label>
+        <p-select
+          inputId="account-type"
+          formControlName="type"
+          [options]="typeOptions"
+          optionLabel="label"
+          optionValue="value"
+          appendTo="body"
+          [fluid]="true"
+        />
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <label for="account-balance" class="text-sm font-medium">Saldo inicial</label>
+        <p-inputnumber
+          inputId="account-balance"
+          formControlName="initialBalance"
+          mode="currency"
+          currency="BRL"
+          locale="pt-BR"
+          [fluid]="true"
+        />
+        @if (showError('initialBalance', 'required')) {
+          <small class="text-red-500">Informe o saldo inicial (pode ser 0).</small>
+        }
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label for="account-institution" class="text-sm font-medium">
+        Instituição <span class="text-muted-color font-normal">(opcional)</span>
+      </label>
+      <input pInputText id="account-institution" formControlName="institution" placeholder="Ex.: Nu Pagamentos" autocomplete="off" />
+      @if (showError('institution', 'maxlength')) {
+        <small class="text-red-500">Máximo de {{ institutionMaxLength }} caracteres.</small>
+      }
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label for="account-color" class="text-sm font-medium">Cor</label>
+      <div class="flex items-center gap-3">
+        <p-colorpicker inputId="account-color" formControlName="color" format="hex" appendTo="body" />
+        <span class="text-sm text-muted-color font-mono">{{ form.controls.color.value }}</span>
+      </div>
+      @if (showError('color', 'pattern')) {
+        <small class="text-red-500">A cor precisa estar no formato #RRGGBB.</small>
+      }
+    </div>
+
+    @if (apiError(); as error) {
+      <p-message severity="error">{{ error }}</p-message>
+    }
+  </form>
+
+  <ng-template #footer>
+    <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="visible.set(false)" />
+    <p-button
+      [label]="isEditing() ? 'Salvar' : 'Criar conta'"
+      icon="pi pi-check"
+      [loading]="saving()"
+      (onClick)="save()"
+    />
+  </ng-template>
+</p-dialog>

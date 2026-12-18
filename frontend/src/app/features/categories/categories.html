@@ -1,0 +1,63 @@
+<div class="flex flex-col gap-6 max-w-4xl">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="text-muted-color">Suas categorias.</p>
+    </div>
+
+    @if (categories.list.error()) {
+    <div class="rounded-lg border border-red-500/40 p-4 text-red-500">
+        Não foi possível carregar as categorias.
+        <p-button label="Tentar de novo" [text]="true" size="small" (onClick)="categories.reload()" />
+    </div>
+    } @else {
+    <div class="grid gap-6 lg:grid-cols-2">
+        @for (section of sections(); track section.kind) {
+        <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-semibold">{{ section.title }}</h2>
+                <p-button label="Nova categoria" icon="pi pi-plus" (onClick)="openCreate(section.kind)" />
+            </div>
+            <p-table [value]="section.items" [tableStyle]="{ 'table-layout': 'fixed' }"
+                [loading]="categories.list.isLoading() && !categories.list.hasValue()" dataKey="id">
+                <ng-template #header>
+                    <tr>
+                        <th>Categoria</th>
+                        <th class="w-24"><span class="sr-only">Ações</span></th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-category>
+                    <tr>
+                        <td>
+                            <div class="flex items-center gap-3">
+                                <span class="flex size-8 shrink-0 items-center justify-center rounded-full text-white"
+                                    [style.background-color]="category.color">
+                                    <i [class]="iconClass(category.icon)"></i>
+                                </span>
+                                <div class="min-w-0">
+                                    <div class="font-medium truncate">{{ category.name }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="text-right whitespace-nowrap">
+                            <p-button icon="pi pi-pencil" [rounded]="true" [text]="true" severity="secondary"
+                                [ariaLabel]="'Editar ' + category.name" (onClick)="openEdit(category)" />
+                            <p-button icon="pi pi-trash" [rounded]="true" [text]="true" severity="secondary"
+                                [ariaLabel]="'Excluir ' + category.name" (onClick)="confirmDelete(category)" />
+                        </td>
+                    </tr>
+                </ng-template>
+                <ng-template #emptymessage>
+                    <tr>
+                        <td colspan="2" class="text-center text-muted-color py-8">
+                            Não existe Categoria. Crie a primeira em "Nova categoria".
+                        </td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        </div>
+
+        }
+    </div>
+    }
+</div>
+
+<app-category-form-dialog [(visible)]="formOpen" [category]="editing()" [defaultKind]="newKind()" />
