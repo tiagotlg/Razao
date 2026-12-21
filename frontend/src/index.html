@@ -8,9 +8,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <!-- Aplica o tema salvo ANTES do Angular carregar, para a tela não "piscar" escura quem escolheu o claro -->
-  <script>
-    if (localStorage.getItem('razao.theme') === 'light') document.documentElement.classList.remove('app-dark');
-  </script>
+  <!-- Arquivo separado (e não um <script> escrito aqui): o CSP da produção só deixa rodar scripts vindos de arquivos do site -->
+  <script src="theme-init.js"></script>
 </head>
 <body>
   <app-root></app-root>

@@ -45,6 +45,7 @@ builder.Services.AddOpenApi(options =>
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
+// Só no desenvolvimento (o Angular roda em outra porta). Em produção a API entrega as telas: mesmo endereço, sem CORS.
 const string FrontendCors = "frontend";
 builder.Services.AddCors(options => options.AddPolicy(FrontendCors, policy => policy
     .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
@@ -54,6 +55,9 @@ builder.Services.AddCors(options => options.AddPolicy(FrontendCors, policy => po
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+if (!app.Environment.IsDevelopment())
+    app.UseHsts(); // "use sempre HTTPS neste site" (só é enviado em respostas HTTPS)
+app.UseSecurityHeaders();
 app.UseExceptionHandler();
 app.UseSpaFiles();
 app.UseCors(FrontendCors);
