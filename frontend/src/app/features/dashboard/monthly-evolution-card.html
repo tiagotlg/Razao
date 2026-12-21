@@ -1,0 +1,24 @@
+<section class="rounded-lg border border-surface p-4">
+  <header class="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <h3 class="font-semibold">Evolução dos últimos 12 meses</h3>
+    <!-- Legenda: a cor identifica, o texto diz o nome -->
+    <div class="flex items-center gap-4 text-sm text-muted-color">
+      <span class="flex items-center gap-1.5">
+        <span class="size-3 rounded-sm" [style.background-color]="colors().income"></span>Receitas
+      </span>
+      <span class="flex items-center gap-1.5">
+        <span class="size-3 rounded-sm" [style.background-color]="colors().expense"></span>Despesas
+      </span>
+    </div>
+  </header>
+
+  @if (months() === null) {
+    <div class="py-10 text-center text-muted-color"><i class="pi pi-spin pi-spinner"></i></div>
+  } @else if (isEmpty()) {
+    <div class="py-10 text-center text-sm text-muted-color">Nenhuma receita ou despesa nos últimos 12 meses.</div>
+  } @else {
+    <div class="h-64">
+      <p-chart type="bar" [data]="chartData()" [options]="options()" width="100%" height="100%" />
+    </div>
+  }
+</section>

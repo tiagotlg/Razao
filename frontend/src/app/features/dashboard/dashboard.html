@@ -1,0 +1,85 @@
+<div class="flex flex-col gap-4">
+  <h2 class="text-lg font-semibold">{{ monthTitle }}</h2>
+
+  <!-- Cards do mês -->
+  @if (dashboard.error()) {
+    <div class="rounded-lg border border-red-500/40 p-4 text-red-500">
+      Não foi possível carregar o resumo do mês.
+      <p-button label="Tentar de novo" [text]="true" size="small" (onClick)="dashboard.reload()" />
+    </div>
+  } @else if (cards().length) {
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      @for (card of cards(); track card.key) {
+        <!-- Só o Saldo é link: leva ao Extrato, onde dá para ver os meses anteriores -->
+        <a class="rounded-lg border border-surface p-4"
+          [routerLink]="card.key === 'balance' ? '/extrato' : null"
+          [class.cursor-pointer]="card.key === 'balance'"
+          [class.hover:bg-emphasis]="card.key === 'balance'"
+          [attr.title]="card.key === 'balance' ? 'Abrir o extrato' : null">
+          <div class="flex items-center justify-between text-sm text-muted-color">
+            <span>{{ card.label }}</span>
+            <i [class]="cardIcons[card.key]"></i>
+          </div>
+          <div class="mt-1 text-xl font-semibold tabular-nums" [class]="toneClasses[card.tone]">
+            {{ card.value | currency }}
+          </div>
+        </a>
+      }
+    </div>
+  } @else {
+    <div class="p-8 text-center text-muted-color">
+      <i class="pi pi-spin pi-spinner mr-2"></i>Carregando o resumo...
+    </div>
+  }
+
+  <div class="grid gap-4 lg:grid-cols-2">
+    <app-category-spending-card [spending]="spending()" [monthTitle]="monthTitle" />
+
+    <!-- Últimos lançamentos -->
+    <section class="flex flex-col rounded-lg border border-surface">
+      <header class="flex items-center justify-between px-4 pt-4 pb-2">
+        <h3 class="font-semibold">Últimos lançamentos</h3>
+        <a routerLink="/extrato" class="text-sm text-primary hover:underline">Ver extrato →</a>
+      </header>
+
+      @if (recent.error()) {
+        <div class="px-4 pb-4 text-sm text-red-500">Não foi possível carregar os lançamentos.</div>
+      } @else {
+        <ul>
+          @for (t of recentItems(); track t.id) {
+            <li class="flex items-center gap-3 px-4 py-3 border-t border-surface">
+              <span class="flex size-8 shrink-0 items-center justify-center rounded-full text-white"
+                [style.background-color]="iconColor(t)">
+                <i [class]="iconClass(t)"></i>
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="font-medium truncate">{{ t.description }}</div>
+                <div class="text-sm text-muted-color truncate">
+                  {{ t.date | date: 'dd/MM' }} · {{ t.categoryName ?? 'Sem categoria' }}
+                  @if (isAllAccounts()) {
+                    · {{ t.accountName }}
+                  }
+                </div>
+              </div>
+              <span class="tabular-nums whitespace-nowrap font-medium"
+                [class.text-green-500]="t.signedAmount > 0" [class.text-red-500]="t.signedAmount < 0">
+                {{ t.signedAmount | currency }}
+              </span>
+            </li>
+          } @empty {
+            @if (recent.isLoading()) {
+              <li class="px-4 py-6 text-center text-muted-color"><i class="pi pi-spin pi-spinner"></i></li>
+            } @else {
+              <li class="px-4 py-6 text-center text-sm text-muted-color border-t border-surface">
+                Nenhuma receita ou despesa ainda. Use o <strong>+</strong> da topbar para lançar.
+              </li>
+            }
+          }
+        </ul>
+      }
+    </section>
+  </div>
+
+  <app-monthly-evolution-card [months]="evolution()" />
+</div>
+

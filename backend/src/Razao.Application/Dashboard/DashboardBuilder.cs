@@ -10,7 +10,7 @@ internal sealed record CategoryTotal(Guid? CategoryId, string? Name, string? Ico
 internal static class DashboardBuilder
 {
     public const string UncategorizedName = "Sem categoria";
-    public const string UncategorizedIcon = "help";
+    public const string UncategorizedIcon = "question-circle";
     public const string UncategorizedColor = "#9ca3af";
 
     /// <summary>
