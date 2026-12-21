@@ -44,11 +44,13 @@ public static class UsersEndpoints
     {
         group.MapPost("/accept-invitation", async (AcceptInvitationRequest request,
                 ICommandHandler<AcceptInvitationCommand, string> handler, CancellationToken ct) =>
-                (await handler.Handle(request.ToCommand(), ct)).Match(email => Results.Ok(new { email })));
+                (await handler.Handle(request.ToCommand(), ct)).Match(email => Results.Ok(new { email })))
+                .RequireRateLimiting(AuthRateLimit.Policy);
 
         group.MapPost("/reset-password", async (ResetPasswordRequest request,
                 ICommandHandler<ResetPasswordCommand, bool> handler, CancellationToken ct) =>
-                (await handler.Handle(request.ToCommand(), ct)).Match(_ => Results.NoContent()));
+                (await handler.Handle(request.ToCommand(), ct)).Match(_ => Results.NoContent()))
+                .RequireRateLimiting(AuthRateLimit.Policy);
 
         group.MapGet("/me", (ClaimsPrincipal user, IConfiguration configuration) =>
                 Results.Ok(new MeResponse(user.FindFirstValue(ClaimTypes.Email)!, user.IsAdmin(configuration))))

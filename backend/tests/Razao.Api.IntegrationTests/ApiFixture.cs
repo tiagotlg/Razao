@@ -31,7 +31,8 @@ public sealed class ApiFixture : IAsyncLifetime
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(host => host
             .UseEnvironment("Development")
             .UseSetting("ConnectionStrings:Database", _postgres.GetConnectionString())
-            .UseSetting("Admin:Email", AdminEmail));
+            .UseSetting("Admin:Email", AdminEmail)
+            .UseSetting("RateLimits:AuthPerMinute", "1000")); // os testes fazem muitos logins seguidos
 
         Admin = await CreateUserAsync(AdminEmail);
     }

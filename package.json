@@ -8,6 +8,9 @@
     "web": "npm --prefix frontend start",
     "db:up": "docker compose up -d",
     "db:down": "docker compose stop",
+    "app:up": "docker compose --profile app up --build -d app",
+    "app:logs": "docker compose logs -f app",
+    "app:down": "docker compose --profile app stop app",
     "test": "dotnet test backend && npm --prefix frontend test -- --watch=false"
   },
   "devDependencies": {

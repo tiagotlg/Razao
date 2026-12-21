@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -12,12 +13,15 @@ using Razao.Infrastructure.Identity;
 namespace Razao.Infrastructure.Persistence;
 
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser currentUser)
-    : IdentityDbContext<AppUser>(options), IAppDbContext
+    : IdentityDbContext<AppUser>(options), IAppDbContext, IDataProtectionKeyContext
 {
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Transaction> Transactions => Set<Transaction>();
     public DbSet<Invitation> Invitations => Set<Invitation>();
+
+    /// <summary>Chaves que assinam os tokens de login. No banco, sobrevivem a cada versão nova do app.</summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     /// <summary>
     /// Usado nos filtros de dono. Precisa ser um membro do DbContext: assim o EF lê o valor de novo

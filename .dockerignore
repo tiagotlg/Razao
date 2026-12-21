@@ -1,0 +1,12 @@
+# Fica de fora da imagem: dependências e compilações locais (são refeitas dentro do Docker)
+**/node_modules
+**/bin
+**/obj
+**/dist
+**/.angular
+**/TestResults
+.git
+.vscode
+.claude
+# A chave do PrimeUI entra pelo --build-arg, igual no Railway (que não tem este arquivo)
+frontend/src/app/primeui-license.ts

@@ -1,5 +1,7 @@
 using Razao.Infrastructure.Identity;
 
+using Razao.Api.Extensions;
+
 namespace Razao.Api.Endpoints;
 
 public static class AuthEndpoints
@@ -26,6 +28,8 @@ public static class AuthEndpoints
                 endpoint.Metadata.Add(DisabledEndpoint.Instance);
             }
         });
+
+        identity.RequireRateLimiting(AuthRateLimit.Policy);
 
         return app;
     }

@@ -12,5 +12,23 @@ services:
     volumes:
       - razao-pgdata:/var/lib/postgresql/data
 
+  # A imagem de produção rodando no seu PC, para testar antes de publicar: npm run app:up
+  # Usa um banco separado (razao_docker) dentro do mesmo Postgres; o banco de desenvolvimento não é tocado.
+  app:
+    profiles: [app]
+    build:
+      context: .
+      args:
+        PRIMEUI_LICENSE: ${PRIMEUI_LICENSE:-}
+    container_name: razao-app
+    environment:
+      ConnectionStrings__Database: Host=postgres;Port=5432;Database=razao_docker;Username=razao;Password=razao_dev
+      Admin__Email: ${ADMIN_EMAIL:-admin@razao.local}
+      App__PublicUrl: http://localhost:8080
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+
 volumes:
   razao-pgdata:

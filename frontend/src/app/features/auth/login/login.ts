@@ -8,6 +8,7 @@ import { Message } from 'primeng/message';
 import { Password } from 'primeng/password';
 
 import { AuthService } from '../../../core/auth/auth.service';
+import { apiErrorMessage } from '../../../shared/api-error';
 
 @Component({
   selector: 'app-login',
@@ -43,7 +44,7 @@ export class Login {
     this.auth.login(this.form.getRawValue()).subscribe({
       next: () => void this.router.navigateByUrl(this.returnUrl() || '/'),
       error: (e: HttpErrorResponse) => {
-        this.error.set(e.status === 401 ? 'E-mail ou senha inválidos.' : 'Não foi possível conectar à API. Ela está rodando?');
+        this.error.set(e.status === 401 ? 'E-mail ou senha inválidos.' : apiErrorMessage(e));
         this.submitting.set(false);
       },
     });
