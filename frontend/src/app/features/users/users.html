@@ -1,0 +1,85 @@
+<div class="flex flex-col gap-6 mx-auto w-full max-w-4xl">
+  <p class="text-muted-color">
+    Quem pode usar o app. Os links não vão por e-mail: copie e mande para a pessoa (WhatsApp, por exemplo).
+  </p>
+
+  @if (users.overview.error()) {
+    <div class="rounded-lg border border-red-500/40 p-4 text-red-500">
+      Não foi possível carregar os usuários.
+      <p-button label="Tentar de novo" [text]="true" size="small" (onClick)="users.reload()" />
+    </div>
+  } @else {
+    <!-- Convidar -->
+    <section class="rounded-lg border border-surface p-4 flex flex-col gap-3">
+      <h2 class="font-semibold">Convidar alguém</h2>
+      <form [formGroup]="inviteForm" (ngSubmit)="invite()" class="flex flex-wrap items-start gap-2">
+        <div class="flex flex-1 min-w-64 flex-col gap-1">
+          <input pInputText type="email" formControlName="email" placeholder="email@exemplo.com"
+                 aria-label="E-mail de quem você quer convidar" [fluid]="true" />
+          @if (inviteForm.controls.email.touched && inviteForm.controls.email.invalid) {
+            <small class="text-red-500">Informe um e-mail válido.</small>
+          }
+        </div>
+        <p-button type="submit" label="Gerar convite" icon="pi pi-send" [loading]="inviting()" />
+      </form>
+    </section>
+
+    <!-- Usuários -->
+    <section class="flex flex-col gap-2">
+      <h2 class="text-lg font-semibold">Usuários</h2>
+      <ul class="rounded-lg border border-surface divide-y divide-[var(--p-content-border-color)]">
+        @for (user of list(); track user.id) {
+          <li class="flex flex-wrap items-center gap-3 p-3">
+            <i class="pi pi-user text-muted-color"></i>
+            <span class="flex-1 min-w-0 truncate">{{ user.email }}</span>
+            @if (user.email === currentUser.email()) {
+              <p-tag value="Você" severity="secondary" />
+            }
+            <p-button label="Link de nova senha" icon="pi pi-key" [text]="true" size="small" severity="secondary"
+                      (onClick)="resetPassword(user)" />
+          </li>
+        } @empty {
+          <li class="p-3 text-muted-color">Carregando...</li>
+        }
+      </ul>
+    </section>
+
+    <!-- Convites pendentes -->
+    @if (invitations().length > 0) {
+      <section class="flex flex-col gap-2">
+        <h2 class="text-lg font-semibold">Convites pendentes</h2>
+        <ul class="rounded-lg border border-surface divide-y divide-[var(--p-content-border-color)]">
+          @for (invitation of invitations(); track invitation.id) {
+            <li class="flex flex-wrap items-center gap-3 p-3">
+              <i class="pi pi-envelope text-muted-color"></i>
+              <span class="flex-1 min-w-0 truncate">{{ invitation.email }}</span>
+              @if (invitation.isExpired) {
+                <p-tag value="Expirado" severity="danger" />
+              } @else {
+                <span class="text-sm text-muted-color">vale até {{ invitation.expiresAt | date: 'dd/MM HH:mm' }}</span>
+              }
+              <p-button label="Novo link" icon="pi pi-refresh" [text]="true" size="small" severity="secondary"
+                        (onClick)="invite(invitation.email)" />
+              <p-button icon="pi pi-times" [rounded]="true" [text]="true" severity="secondary"
+                        [ariaLabel]="'Cancelar convite de ' + invitation.email" (onClick)="confirmRevoke(invitation)" />
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>
+
+<p-dialog [visible]="link() !== null" (visibleChange)="!$event && link.set(null)" [header]="link()?.title ?? ''"
+          [modal]="true" [style]="{ width: '32rem' }" [breakpoints]="{ '640px': '95vw' }">
+  @if (link(); as l) {
+    <div class="flex flex-col gap-3">
+      <p>Mande este link para <strong>{{ l.email }}</strong>.</p>
+      <div class="flex gap-2">
+        <input pInputText [value]="l.url" readonly aria-label="Link" class="flex-1 min-w-0" (focus)="$any($event.target).select()" />
+        <p-button icon="pi pi-copy" label="Copiar" (onClick)="copy(l.url)" />
+      </div>
+      <p class="text-sm text-muted-color">{{ l.validity }} Depois de fechar esta janela, o link não aparece de novo.</p>
+    </div>
+  }
+</p-dialog>

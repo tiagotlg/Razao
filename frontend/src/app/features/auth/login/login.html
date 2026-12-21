@@ -24,11 +24,17 @@
         }
       </div>
 
+      @if (senha() === 'alterada' && !error()) {
+        <p-message severity="success">Senha alterada. Entre com a nova senha.</p-message>
+      }
+
       @if (error(); as message) {
         <p-message severity="error">{{ message }}</p-message>
       }
 
       <p-button type="submit" label="Entrar" icon="pi pi-sign-in" [loading]="submitting()" [fluid]="true" />
     </form>
+
+    <p class="text-center text-sm text-muted-color">Esqueceu a senha? Peça um link novo para quem te convidou.</p>
   </div>
 </main>

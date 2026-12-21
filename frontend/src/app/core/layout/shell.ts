@@ -11,6 +11,7 @@ import { filter, map } from 'rxjs';
 
 import { TransactionFormDialog } from '../../features/transactions/transaction-form-dialog';
 import { AuthService } from '../auth/auth.service';
+import { CurrentUserService } from '../auth/current-user.service';
 import { ThemeService } from '../theme/theme.service';
 import { AccountSelector } from './account-selector';
 import { NAV_ITEMS } from './nav-items';
@@ -41,7 +42,9 @@ export class Shell {
   protected readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
 
-  protected readonly navItems = NAV_ITEMS;
+  private readonly currentUser = inject(CurrentUserService);
+
+  protected readonly navItems = computed(() => NAV_ITEMS.filter((item) => !item.adminOnly || this.currentUser.isAdmin()));
   /** Gaveta do menu no celular. */
   protected readonly drawerOpen = signal(false);
   /** Janela "Novo lançamento" do botão + (disponível em qualquer página). */
@@ -57,7 +60,7 @@ export class Shell {
   );
 
   protected readonly pageTitle = computed(
-    () => this.navItems.find((item) => item.route === this.path())?.label ?? 'Razão',
+    () => NAV_ITEMS.find((item) => item.route === this.path())?.label ?? 'Razão',
   );
 
   private currentPath(): string {

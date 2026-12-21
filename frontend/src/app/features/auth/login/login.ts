@@ -20,6 +20,8 @@ export class Login {
 
   /** Vem da URL (?returnUrl=/extrato) graças ao withComponentInputBinding() no app.config. */
   readonly returnUrl = input<string>();
+  /** ?senha=alterada: veio da tela de nova senha. */
+  readonly senha = input<string>();
 
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | null>(null);

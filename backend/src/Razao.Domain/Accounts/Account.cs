@@ -3,9 +3,12 @@ using Razao.Domain.Common;
 
 namespace Razao.Domain.Accounts;
 
-public sealed class Account : Entity
+public sealed class Account : Entity, IOwned
 {
     private Account() { } // EF Core
+
+    /// <summary>Dono do registro. Preenchido pelo AppDbContext ao salvar.</summary>
+    public string UserId { get; private set; } = null!;
 
     public string Name { get; private set; } = null!;
     public AccountType Type { get; private set; }

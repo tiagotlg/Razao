@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Params, Router } from '@angular/router';
 import { finalize, map, Observable, shareReplay, throwError } from 'rxjs';
 
 import { AccessTokenResponse, LoginRequest, Session } from './auth.models';
@@ -55,10 +55,11 @@ export class AuthService {
     return this.refreshInFlight$;
   }
 
-  logout(): void {
+  /** @param queryParams recado para a tela de login (ex.: { senha: 'alterada' }). */
+  logout(queryParams?: Params): void {
     localStorage.removeItem(STORAGE_KEY);
     this.session.set(null);
-    void this.router.navigate(['/login']);
+    void this.router.navigate(['/login'], { queryParams });
   }
 
   private saveSession(response: AccessTokenResponse): void {

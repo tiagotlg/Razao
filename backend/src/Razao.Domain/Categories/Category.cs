@@ -2,9 +2,12 @@ using Razao.Domain.Common;
 
 namespace Razao.Domain.Categories;
 
-public sealed class Category : Entity
+public sealed class Category : Entity, IOwned
 {
     private Category() { } // EF Core
+
+    /// <summary>Dono do registro. Preenchido pelo AppDbContext ao salvar.</summary>
+    public string UserId { get; private set; } = null!;
 
     public string Name { get; private set; } = null!;
     public CategoryKind Kind { get; private set; }

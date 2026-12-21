@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Razao.Infrastructure.Identity;
 
 namespace Razao.Api.Endpoints;
@@ -8,10 +6,10 @@ public static class AuthEndpoints
 {
     /// <summary>
     /// O MapIdentityApi registra ~10 endpoints de uma vez, sem opção de escolher.
-    /// Só estes ficam ativos; o resto (confirmEmail, forgotPassword, 2fa...) responde 404
-    /// e some do Swagger. Para reativar um, basta incluir o final da rota aqui.
+    /// Só estes ficam ativos; o resto (register, confirmEmail, forgotPassword, 2fa...) responde 404
+    /// e some do Swagger. O cadastro é só por convite (UsersEndpoints). Para reativar um, basta incluir o final da rota aqui.
     /// </summary>
-    private static readonly string[] EnabledRoutes = ["/register", "/login", "/refresh", "/manage/info"];
+    private static readonly string[] EnabledRoutes = ["/login", "/refresh", "/manage/info"];
 
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
@@ -28,8 +26,6 @@ public static class AuthEndpoints
                 endpoint.Metadata.Add(DisabledEndpoint.Instance);
             }
         });
-
-        identity.AddEndpointFilter(BlockRegistrationAfterFirstUser);
 
         return app;
     }
@@ -57,23 +53,5 @@ public static class AuthEndpoints
     private sealed class DisabledEndpoint
     {
         public static readonly DisabledEndpoint Instance = new();
-    }
-
-    /// <summary>App de um usuário só: depois que a sua conta existe, ninguém mais pode se registrar.</summary>
-    private static async ValueTask<object?> BlockRegistrationAfterFirstUser(
-        EndpointFilterInvocationContext context, EndpointFilterDelegate next)
-    {
-        var http = context.HttpContext;
-        if (http.Request.Path.Value?.EndsWith("/register", StringComparison.OrdinalIgnoreCase) == true)
-        {
-            var users = http.RequestServices.GetRequiredService<UserManager<AppUser>>();
-            if (await users.Users.AnyAsync(http.RequestAborted))
-                return Results.Problem(
-                    statusCode: StatusCodes.Status403Forbidden,
-                    title: "Forbidden",
-                    detail: "Registro desabilitado: este app já possui um usuário.");
-        }
-
-        return await next(context);
     }
 }

@@ -1,16 +1,15 @@
-using Microsoft.EntityFrameworkCore;
 using Razao.Domain.Categories;
+using Razao.Domain.Common;
+using Razao.Infrastructure.Persistence;
 
-namespace Razao.Infrastructure.Persistence.Seed;
+namespace Razao.Infrastructure.Identity;
 
 /// <summary>
-/// Kit inicial de categorias: inserido só quando o banco ainda não tem nenhuma categoria.
-/// Roda via UseSeeding/UseAsyncSeeding sempre que as migrations são aplicadas
-/// (dotnet ef database update ou Database.MigrateAsync na inicialização).
-/// Depois da primeira vez não faz nada: editar ou excluir uma categoria padrão não a "ressuscita".
+/// Kit inicial de categorias, criado uma vez para cada usuário novo.
+/// Depois disso as categorias são dele: pode editar e excluir à vontade, e elas não "ressuscitam".
 /// Ícones = nomes do PrimeIcons sem o prefixo "pi-" (https://primeng.org/icons). O front monta a classe "pi pi-{icon}".
 /// </summary>
-internal static class CategorySeeder
+internal static class DefaultCategories
 {
     private static readonly (string Name, CategoryKind Kind, string Icon, string Color)[] Defaults =
     [
@@ -37,18 +36,15 @@ internal static class CategorySeeder
         ("Outras receitas",   CategoryKind.Income,  "plus-circle",     "#4ade80"),
     ];
 
-    public static async Task SeedAsync(DbContext context, CancellationToken cancellationToken)
+    /// <summary>Só adiciona ao DbContext; quem chama é que salva, junto com o usuário.</summary>
+    public static void AddFor(AppDbContext db, string userId)
     {
-        var categories = context.Set<Category>();
+        foreach (var d in Defaults)
+        {
+            var category = Category.Create(d.Name, d.Kind, d.Icon, d.Color, isSystem: true).Value;
 
-        // Só na primeira vez: depois disso as categorias são do usuário (pode editar e excluir à vontade).
-        if (await categories.AnyAsync(cancellationToken))
-            return;
-
-        categories.AddRange(Defaults.Select(d => Category.Create(d.Name, d.Kind, d.Icon, d.Color, isSystem: true).Value));
-        await context.SaveChangesAsync(cancellationToken);
+            // No cadastro ainda não há ninguém logado, então o dono é informado aqui.
+            db.Categories.Add(category).Property(nameof(IOwned.UserId)).CurrentValue = userId;
+        }
     }
-
-    /// <summary>Versão síncrona exigida pelo UseSeeding (usada pelas ferramentas do EF).</summary>
-    public static void Seed(DbContext context) => SeedAsync(context, CancellationToken.None).GetAwaiter().GetResult();
 }

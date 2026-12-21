@@ -4,9 +4,12 @@ using Razao.Domain.Common;
 
 namespace Razao.Domain.Transactions;
 
-public sealed class Transaction : Entity
+public sealed class Transaction : Entity, IOwned
 {
     private Transaction() { } // EF Core
+
+    /// <summary>Dono do registro. Preenchido pelo AppDbContext ao salvar.</summary>
+    public string UserId { get; private set; } = null!;
 
     public Guid AccountId { get; private set; }
     public Guid? CategoryId { get; private set; }

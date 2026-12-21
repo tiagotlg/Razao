@@ -5,7 +5,7 @@ import { catchError, switchMap, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 
 /** Rotas de autenticação: não levam token e um 401 delas não dispara renovação. */
-const AUTH_ROUTES = ['/api/auth/login', '/api/auth/refresh', '/api/auth/register'];
+const AUTH_ROUTES = ['/api/auth/login', '/api/auth/refresh', '/api/auth/accept-invitation', '/api/auth/reset-password'];
 
 /**
  * Coloca "Authorization: Bearer ..." em toda chamada /api.

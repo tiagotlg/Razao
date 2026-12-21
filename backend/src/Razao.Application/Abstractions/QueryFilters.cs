@@ -8,4 +8,7 @@ namespace Razao.Application.Abstractions;
 public static class QueryFilters
 {
     public const string SoftDelete = "SoftDelete";
+
+    /// <summary>Só os dados do usuário logado. NUNCA ignore este filtro numa query: vazaria dados entre usuários.</summary>
+    public const string Owner = "Owner";
 }

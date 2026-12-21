@@ -1,7 +1,7 @@
 <!-- Lista do menu: usada no menu fixo (telas grandes) e na gaveta (celular) -->
 <ng-template #nav>
   <nav class="flex flex-col gap-1">
-    @for (item of navItems; track item.route) {
+    @for (item of navItems(); track item.route) {
       <a
         [routerLink]="item.route"
         routerLinkActive="bg-highlight font-semibold"

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Razao.Api.Endpoints;
 using Razao.Api.Extensions;
 using Razao.Application;
+using Razao.Application.Abstractions;
 using Razao.Infrastructure;
 using Razao.Infrastructure.Persistence;
 
@@ -11,7 +12,12 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
-builder.Services.AddAuthorization();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
+
+builder.Services.AddAuthorization(options => options.AddPolicy(AdminAccess.Policy, policy => policy
+    .RequireAuthenticatedUser()
+    .RequireAssertion(context => context.User.IsAdmin(builder.Configuration))));
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi(options =>
 {
@@ -46,12 +52,15 @@ if (app.Environment.IsDevelopment())
         options.DocumentTitle = "Razão API";
     });
 
-    // Em dev: aplica migrations pendentes e roda o seed ao subir a API.
+    // Em dev: aplica migrations pendentes ao subir a API.
     await using var scope = app.Services.CreateAsyncScope();
     await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
 }
 
+await app.InviteAdminIfNoUsersAsync();
+
 app.MapAuthEndpoints();
+app.MapUsersEndpoints();
 app.MapAccountsEndpoints();
 app.MapCategoriesEndpoints();
 app.MapTransactionsEndpoints();
