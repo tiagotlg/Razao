@@ -72,8 +72,9 @@ public sealed class Transaction : Entity, IOwned
     }
 
     /// <summary>Cria as duas pernas de uma transferência entre contas.</summary>
+    /// <param name="notes">Observações opcionais; vão nas duas pernas.</param>
     public static Result<(Transaction Out, Transaction In)> CreateTransfer(
-        Guid fromAccountId, Guid toAccountId, decimal amount, DateOnly date, string? description)
+        Guid fromAccountId, Guid toAccountId, decimal amount, DateOnly date, string? description, string? notes = null)
     {
         if (fromAccountId == toAccountId)
             return TransactionErrors.TransferSameAccount;
@@ -82,16 +83,17 @@ public sealed class Transaction : Entity, IOwned
 
         var groupId = Guid.CreateVersion7();
         var text = string.IsNullOrWhiteSpace(description) ? "Transferência" : description.Trim();
+        var cleanNotes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
 
         var outLeg = new Transaction
         {
             AccountId = fromAccountId, Type = TransactionType.TransferOut, Amount = amount,
-            Date = date, Description = text, TransferGroupId = groupId
+            Date = date, Description = text, Notes = cleanNotes, TransferGroupId = groupId
         };
         var inLeg = new Transaction
         {
             AccountId = toAccountId, Type = TransactionType.TransferIn, Amount = amount,
-            Date = date, Description = text, TransferGroupId = groupId
+            Date = date, Description = text, Notes = cleanNotes, TransferGroupId = groupId
         };
         return (outLeg, inLeg);
     }

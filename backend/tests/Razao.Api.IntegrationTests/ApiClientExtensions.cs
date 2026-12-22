@@ -10,11 +10,11 @@ internal static class ApiClientExtensions
     public static Task<Guid> CreateAccountAsync(this HttpClient client, decimal initialBalance = 0) =>
         client.CreateAsync("/api/accounts", new { name = "Conta", type = "Checking", initialBalance });
 
-    public static Task<Guid> CreateExpenseAsync(this HttpClient client, Guid accountId, decimal amount, Guid? categoryId = null) =>
+    public static Task<Guid> CreateExpenseAsync(this HttpClient client, Guid accountId, decimal amount, Guid categoryId) =>
         client.CreateAsync("/api/transactions", Expense(accountId, amount, categoryId));
 
-    /// <summary>Corpo do POST /api/transactions para uma despesa de hoje.</summary>
-    public static object Expense(Guid accountId, decimal amount, Guid? categoryId = null) =>
+    /// <summary>Corpo do POST /api/transactions para uma despesa de hoje (categoria é obrigatória).</summary>
+    public static object Expense(Guid accountId, decimal amount, Guid? categoryId) =>
         new { accountId, categoryId, type = "Expense", amount, date = Today, description = "Compra" };
 
     public static async Task<Guid> GetCategoryIdAsync(this HttpClient client, string name)

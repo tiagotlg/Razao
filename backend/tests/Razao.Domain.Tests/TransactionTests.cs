@@ -62,6 +62,22 @@ public class TransactionTests
     }
 
     [Fact]
+    public void CreateTransfer_PutsNotesOnBothLegs()
+    {
+        var (outLeg, inLeg) = Transaction.CreateTransfer(AccountId, Guid.NewGuid(), 50m, Today, null, "  Reserva de emergência ").Value;
+
+        Assert.Equal("Reserva de emergência", outLeg.Notes);
+        Assert.Equal("Reserva de emergência", inLeg.Notes);
+    }
+
+    [Fact]
+    public void CreateTransfer_BlankNotes_AreNull()
+    {
+        var (outLeg, _) = Transaction.CreateTransfer(AccountId, Guid.NewGuid(), 50m, Today, null, "   ").Value;
+        Assert.Null(outLeg.Notes);
+    }
+
+    [Fact]
     public void CreateTransfer_ProducesBalancedLegs()
     {
         var result = Transaction.CreateTransfer(AccountId, Guid.NewGuid(), 300m, Today, null);

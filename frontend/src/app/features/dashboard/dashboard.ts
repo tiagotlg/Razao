@@ -6,6 +6,7 @@ import { Button } from 'primeng/button';
 import { Skeleton } from 'primeng/skeleton';
 
 import { SelectedAccountService } from '../../core/account-selection/selected-account.service';
+import { DataChangesService } from '../../core/data-changes.service';
 import { NewTransactionService } from '../../core/layout/new-transaction.service';
 import { categoryIconClass } from '../../shared/category-icons';
 import { lastValue } from '../../shared/last-value';
@@ -63,6 +64,7 @@ export class Dashboard {
   private readonly selectedAccount = inject(SelectedAccountService);
   private readonly transactions = inject(TransactionsService);
   protected readonly newTransaction = inject(NewTransactionService);
+  private readonly changes = inject(DataChangesService);
 
   protected readonly cardIcons = CARD_ICONS;
   protected readonly toneClasses = TONE_CLASSES;
@@ -70,7 +72,7 @@ export class Dashboard {
 
   /** Sem year/month: a API usa o mês atual. */
   protected readonly dashboard = httpResource<DashboardData>(() => {
-    this.transactions.version(); // lançamento criado/editado/excluído → busca de novo
+    this.changes.version(); // lançamento, conta ou categoria mudou → busca de novo
     const accountId = this.selectedAccount.selectedId();
     const params: Record<string, string> = {};
     if (accountId) params['accountId'] = accountId; // sem accountId = Todas as contas
@@ -79,7 +81,7 @@ export class Dashboard {
 
   /** Só receitas e despesas: transferências entre contas ficam no Extrato (regra 1). */
   protected readonly recent = httpResource<PagedResult<Transaction>>(() => {
-    this.transactions.version();
+    this.changes.version();
     const accountId = this.selectedAccount.selectedId();
     const params: Record<string, string | number | readonly string[]> = {
       page: 1,

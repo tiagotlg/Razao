@@ -6,6 +6,7 @@ import { Skeleton } from 'primeng/skeleton';
 import { Tooltip } from 'primeng/tooltip';
 
 import { SelectedAccountService } from '../../core/account-selection/selected-account.service';
+import { DataChangesService } from '../../core/data-changes.service';
 import { isShortcutAllowed } from '../../core/keyboard/shortcuts';
 import { NewTransactionService } from '../../core/layout/new-transaction.service';
 import { categoryIconClass } from '../../shared/category-icons';
@@ -36,12 +37,13 @@ export class Statement {
   private readonly selectedAccount = inject(SelectedAccountService);
   private readonly transactions = inject(TransactionsService);
   protected readonly newTransaction = inject(NewTransactionService);
+  private readonly changes = inject(DataChangesService);
 
   protected readonly dayLabel = dayLabel;
   protected readonly month = signal(currentMonth());
 
   protected readonly result = httpResource<StatementData>(() => {
-    this.transactions.version(); // lançamento criado/editado/excluído em qualquer lugar → busca de novo
+    this.changes.version(); // lançamento, conta ou categoria mudou em qualquer lugar → busca de novo
     const { year, month } = this.month();
     const accountId = this.selectedAccount.selectedId();
     const params: Record<string, string | number> = { year, month };

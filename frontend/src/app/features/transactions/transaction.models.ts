@@ -49,4 +49,6 @@ export interface TransferInput {
   amount: number;
   date: string;
   description: string | null;
+  /** Observações: vão nas duas pernas. */
+  notes: string | null;
 }

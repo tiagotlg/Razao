@@ -17,7 +17,7 @@ export const DESCRIPTION_MAX_LENGTH = 200;
 export const NOTES_MAX_LENGTH = 1000;
 
 /** Campos que são obrigatórios em alguns tipos e não em outros. */
-export type TransactionRequiredField = 'accountId' | 'toAccountId' | 'amount' | 'date' | 'description';
+export type TransactionRequiredField = 'accountId' | 'toAccountId' | 'categoryId' | 'amount' | 'date' | 'description';
 
 /**
  * Quais campos são obrigatórios em cada tipo de lançamento.
@@ -26,7 +26,8 @@ export type TransactionRequiredField = 'accountId' | 'toAccountId' | 'amount' | 
 export function requiredFieldsFor(mode: TransactionFormMode): readonly TransactionRequiredField[] {
   if (mode === 'Transfer') return ['accountId', 'amount', 'date', 'toAccountId']
   
-  return ['accountId', 'amount', 'date', 'description'];
+  // Receita e despesa: a categoria identifica o lançamento nas listas e no Dashboard
+  return ['accountId', 'categoryId', 'amount', 'date', 'description'];
 }
 
 /** Transferência: origem e destino não podem ser a mesma conta (erro "sameAccount" no formulário). */
@@ -61,6 +62,7 @@ export type TransactionFormValue = ReturnType<TransactionForm['getRawValue']>;
 const BASE_VALIDATORS: Record<TransactionRequiredField, ValidatorFn[]> = {
   accountId: [],
   toAccountId: [],
+  categoryId: [],
   amount: [Validators.min(0.01)],
   date: [],
   description: [Validators.maxLength(DESCRIPTION_MAX_LENGTH)],
@@ -102,5 +104,6 @@ export function toTransferInput(value: TransactionFormValue): TransferInput {
     amount: value.amount ?? 0,
     date: dateToIso(value.date),
     description: value.description.trim() || null,
+    notes: value.notes.trim() || null,
   };
 }

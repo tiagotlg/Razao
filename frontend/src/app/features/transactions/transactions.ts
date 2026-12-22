@@ -13,6 +13,7 @@ import { Tooltip } from 'primeng/tooltip';
 import { debounceTime } from 'rxjs';
 
 import { SelectedAccountService } from '../../core/account-selection/selected-account.service';
+import { DataChangesService } from '../../core/data-changes.service';
 import { isShortcutAllowed } from '../../core/keyboard/shortcuts';
 import { NewTransactionService } from '../../core/layout/new-transaction.service';
 import { categoryIconClass } from '../../shared/category-icons';
@@ -70,6 +71,7 @@ export class Transactions {
   private readonly transactions = inject(TransactionsService);
   private readonly pendingDeletes = inject(PendingDeletesService);
   protected readonly newTransaction = inject(NewTransactionService);
+  private readonly changes = inject(DataChangesService);
 
   protected readonly pageSize = PAGE_SIZE;
   protected readonly iconClass = categoryIconClass;
@@ -97,7 +99,7 @@ export class Transactions {
   protected readonly page = linkedSignal({ source: this.filters, computation: () => 1 });
 
   protected readonly result = httpResource<PagedResult<Transaction>>(() => {
-    this.transactions.version(); // depois de criar, editar ou excluir (de qualquer lugar), busca de novo
+    this.changes.version(); // lançamento, conta ou categoria mudou (em qualquer lugar) → busca de novo
     return { url: '/api/transactions', params: buildTransactionsQuery(this.filters(), this.page(), PAGE_SIZE) };
   });
 

@@ -88,7 +88,7 @@
           <label for="transaction-category" class="text-sm font-medium">Categoria</label>
           <p-select inputId="transaction-category" formControlName="categoryId" [options]="categorySelectOptions()"
             [group]="hasCategoryGroups()" optionGroupLabel="label" optionGroupChildren="items"
-            optionLabel="name" optionValue="id" placeholder="Sem categoria" [showClear]="true" [filter]="true"
+            optionLabel="name" optionValue="id" placeholder="Escolha a categoria" [filter]="true"
             filterBy="name" appendTo="body" [fluid]="true">
             <ng-template #selectedItem let-category>
               <div class="flex items-center gap-2"><i [class]="iconClass(category.icon)" [style.color]="category.color"></i>{{ category.name }}</div>
@@ -97,6 +97,11 @@
               <div class="flex items-center gap-2"><i [class]="iconClass(category.icon)" [style.color]="category.color"></i>{{ category.name }}</div>
             </ng-template>
           </p-select>
+          <small class="field-message" aria-live="polite">
+            @if (showError('categoryId', 'required')) {
+              Escolha a categoria.
+            }
+          </small>
         </div>
       </div>
     }
@@ -139,22 +144,21 @@
       </small>
     </div>
 
-    @if (mode() !== 'Transfer') {
-      <div class="flex flex-col gap-1">
-        <label for="transaction-notes" class="text-sm font-medium">Observações</label>
-        <!--
-          Cresce com o texto (a janela cresce junto) até ~6 linhas; depois rola por dentro.
-          O max-height em px é o que o autoResize do PrimeNG usa para saber onde parar.
-        -->
-        <textarea pTextarea id="transaction-notes" formControlName="notes" rows="2" [autoResize]="true"
-          style="max-height: 150px" placeholder="Opcional"></textarea>
-        <small class="field-message" aria-live="polite">
-          @if (showError('notes', 'maxlength')) {
-            Máximo de {{ notesMaxLength }} caracteres.
-          }
-        </small>
-      </div>
-    }
+    <!-- Em todos os tipos, inclusive transferência (as observações vão nas duas pernas) -->
+    <div class="flex flex-col gap-1">
+      <label for="transaction-notes" class="text-sm font-medium">Observações</label>
+      <!--
+        Cresce com o texto (a janela cresce junto) até ~6 linhas; depois rola por dentro.
+        O max-height em px é o que o autoResize do PrimeNG usa para saber onde parar.
+      -->
+      <textarea pTextarea id="transaction-notes" formControlName="notes" rows="2" [autoResize]="true"
+        style="max-height: 150px" placeholder="Opcional"></textarea>
+      <small class="field-message" aria-live="polite">
+        @if (showError('notes', 'maxlength')) {
+          Máximo de {{ notesMaxLength }} caracteres.
+        }
+      </small>
+    </div>
 
     @if (apiError(); as error) {
       <p-message severity="error">{{ error }}</p-message>

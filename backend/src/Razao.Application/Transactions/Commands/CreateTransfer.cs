@@ -7,9 +7,9 @@ using Razao.Domain.Transactions;
 
 namespace Razao.Application.Transactions.Commands;
 
-/// <summary>Retorna o TransferGroupId que liga as duas pernas.</summary>
+/// <summary>Retorna o TransferGroupId que liga as duas pernas. As observações vão nas duas.</summary>
 public sealed record CreateTransferCommand(
-    Guid FromAccountId, Guid ToAccountId, decimal Amount, DateOnly Date, string? Description) : ICommand<Guid>;
+    Guid FromAccountId, Guid ToAccountId, decimal Amount, DateOnly Date, string? Description, string? Notes) : ICommand<Guid>;
 
 internal sealed class CreateTransferValidator : AbstractValidator<CreateTransferCommand>
 {
@@ -20,6 +20,7 @@ internal sealed class CreateTransferValidator : AbstractValidator<CreateTransfer
         RuleFor(x => x.ToAccountId).NotEmpty();
         RuleFor(x => x.Amount).ValidAmount();
         RuleFor(x => x.Description).MaximumLength(TransactionValidationRules.DescriptionMaxLength);
+        RuleFor(x => x.Notes).MaximumLength(TransactionValidationRules.NotesMaxLength);
     }
 }
 
@@ -34,7 +35,7 @@ internal sealed class CreateTransferHandler(IAppDbContext db) : ICommandHandler<
         }
 
         var result = Transaction.CreateTransfer(
-            command.FromAccountId, command.ToAccountId, command.Amount, command.Date, command.Description);
+            command.FromAccountId, command.ToAccountId, command.Amount, command.Date, command.Description, command.Notes);
         if (result.IsFailure)
             return result.Error!;
 

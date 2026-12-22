@@ -17,6 +17,7 @@ internal sealed class UpdateTransactionValidator : AbstractValidator<UpdateTrans
     {
         RuleFor(x => x.Date).NotInFuture(clock);
         RuleFor(x => x.Type).IsInEnum();
+        RuleFor(x => x.CategoryId).RequiredCategory(); // editar um antigo sem categoria pede uma
         RuleFor(x => x.Amount).ValidAmount();
         RuleFor(x => x.Description).NotEmpty().MaximumLength(TransactionValidationRules.DescriptionMaxLength);
         RuleFor(x => x.Notes).MaximumLength(TransactionValidationRules.NotesMaxLength);
