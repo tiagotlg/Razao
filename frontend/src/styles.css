@@ -8,6 +8,10 @@
 @import "tailwindcss";
 @import "tailwindcss-primeui";
 @import "primeicons/primeicons.css";
+/* Durações, curva e animações do app (fundo borrado, pulso, ocultar valores...) */
+@import "./styles/motion.css";
+/* Borda vermelha nos campos inválidos e espaço reservado das mensagens de erro */
+@import "./styles/forms.css";
 
 /* "dark:" do Tailwind segue a mesma classe que liga o modo escuro do PrimeNG (.app-dark no <html>) */
 @custom-variant dark (&:where(.app-dark, .app-dark *));

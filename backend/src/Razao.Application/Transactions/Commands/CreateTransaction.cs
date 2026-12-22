@@ -19,6 +19,7 @@ internal sealed class CreateTransactionValidator : AbstractValidator<CreateTrans
         RuleFor(x => x.Date).NotInFuture(clock);
         RuleFor(x => x.AccountId).NotEmpty();
         RuleFor(x => x.Type).IsInEnum();
+        RuleFor(x => x.CategoryId).RequiredCategory();
         RuleFor(x => x.Amount).ValidAmount();
         RuleFor(x => x.Description).NotEmpty().MaximumLength(TransactionValidationRules.DescriptionMaxLength);
         RuleFor(x => x.Notes).MaximumLength(TransactionValidationRules.NotesMaxLength);

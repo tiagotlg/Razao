@@ -21,3 +21,5 @@ Thumbs.db
 # Secrets
 appsettings.*.local.json
 .env
+# Cópias do banco de produção (dados reais): nunca vão para o git
+backups/

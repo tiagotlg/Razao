@@ -79,7 +79,9 @@ public sealed class UserIsolationTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task Transaction_OfAnotherUser_IsNotFound()
     {
-        var body = new { type = "Expense", amount = 999, date = Today, description = "Invadida" };
+        // Categoria da própria Bia: o pedido é válido; o único problema é o lançamento ser da Ana
+        var biaCategory = await _bia.GetCategoryIdAsync("Mercado");
+        var body = new { categoryId = biaCategory, type = "Expense", amount = 999, date = Today, description = "Invadida" };
 
         AssertNotFound(await _bia.PutAsJsonAsync($"/api/transactions/{_anaExpense}", body));
         AssertNotFound(await _bia.DeleteAsync($"/api/transactions/{_anaExpense}"));
@@ -102,7 +104,9 @@ public sealed class UserIsolationTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task CreateTransaction_OnAccountOfAnotherUser_IsNotFound()
     {
-        AssertNotFound(await _bia.PostAsJsonAsync("/api/transactions", Expense(_anaAccount, 999)));
+        // Categoria da própria Bia: assim o único problema do pedido é a conta (que é da Ana)
+        var biaCategory = await _bia.GetCategoryIdAsync("Mercado");
+        AssertNotFound(await _bia.PostAsJsonAsync("/api/transactions", Expense(_anaAccount, 999, biaCategory)));
         Assert.Equal(90, await GetBalanceAsync(_ana));
     }
 

@@ -20,12 +20,12 @@ function formFor(mode: TransactionFormMode) {
 }
 
 describe('requiredFieldsFor', () => {
-  it('receita e despesa: conta, valor, data e descrição', () => {
-    expect(sorted(requiredFieldsFor('Income'))).toEqual(['accountId', 'amount', 'date', 'description']);
-    expect(sorted(requiredFieldsFor('Expense'))).toEqual(['accountId', 'amount', 'date', 'description']);
+  it('receita e despesa: conta, categoria, valor, data e descrição', () => {
+    expect(sorted(requiredFieldsFor('Income'))).toEqual(['accountId', 'amount', 'categoryId', 'date', 'description']);
+    expect(sorted(requiredFieldsFor('Expense'))).toEqual(['accountId', 'amount', 'categoryId', 'date', 'description']);
   });
 
-  it('transferência: origem, destino, valor e data (descrição é opcional)', () => {
+  it('transferência: origem, destino, valor e data (descrição e categoria não)', () => {
     expect(sorted(requiredFieldsFor('Transfer'))).toEqual(['accountId', 'amount', 'date', 'toAccountId']);
   });
 });
@@ -88,15 +88,22 @@ describe('conversão para a API', () => {
     });
   });
 
-  it('transferência: descrição vazia vira null', () => {
+  it('transferência: descrição e observações vazias viram null', () => {
     const form = formFor('Transfer');
-    form.patchValue({ accountId: 'acc-1', toAccountId: 'acc-2', amount: 100, date: new Date(2026, 0, 31), description: '' });
+    form.patchValue({ accountId: 'acc-1', toAccountId: 'acc-2', amount: 100, date: new Date(2026, 0, 31), description: '', notes: '  ' });
     expect(toTransferInput(form.getRawValue())).toEqual({
       fromAccountId: 'acc-1',
       toAccountId: 'acc-2',
       amount: 100,
       date: '2026-01-31',
       description: null,
+      notes: null,
     });
+  });
+
+  it('transferência: as observações vão junto', () => {
+    const form = formFor('Transfer');
+    form.patchValue({ accountId: 'acc-1', toAccountId: 'acc-2', amount: 100, date: new Date(2026, 0, 31), notes: ' Reserva ' });
+    expect(toTransferInput(form.getRawValue()).notes).toBe('Reserva');
   });
 });

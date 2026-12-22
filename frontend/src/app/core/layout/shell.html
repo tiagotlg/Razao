@@ -7,7 +7,7 @@
         routerLinkActive="bg-highlight font-semibold"
         [routerLinkActiveOptions]="{ exact: !!item.exact }"
         (click)="drawerOpen.set(false)"
-        class="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-emphasis transition-colors"
+        class="razao-pressable flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-emphasis transition-colors"
       >
         <i [class]="item.icon"></i>
         <span>{{ item.label }}</span>
@@ -54,20 +54,40 @@
 
       <app-account-selector />
 
-      <!-- Novo lançamento: abre a janela de qualquer página -->
-      <p-button icon="pi pi-plus" [rounded]="true" ariaLabel="Novo lançamento" pTooltip="Novo lançamento"
-        tooltipPosition="bottom" (onClick)="newTransactionOpen.set(true)" />
+      <!-- Novo lançamento: abre a janela de qualquer página (atalho N) -->
+      <p-button icon="pi pi-plus" [rounded]="true" ariaLabel="Novo lançamento" pTooltip="Novo lançamento (N)"
+        tooltipPosition="bottom" (onClick)="newTransaction.open()" />
 
+      <!-- Ocultar valores (atalho O). O ícone troca com crossfade e blur. -->
       <p-button
-        [icon]="theme.isDark() ? 'pi pi-sun' : 'pi pi-moon'"
         [text]="true"
         [rounded]="true"
         severity="secondary"
+        [iconOnly]="true"
+        [ariaLabel]="hideValues.hidden() ? 'Mostrar valores' : 'Ocultar valores'"
+        [pTooltip]="hideValues.hidden() ? 'Mostrar valores (O)' : 'Ocultar valores (O)'"
+        tooltipPosition="bottom"
+        (onClick)="hideValues.toggle()"
+      >
+        <ng-template #icon>
+          <app-swap-icon [icon]="hideValues.hidden() ? 'pi pi-eye-slash' : 'pi pi-eye'" />
+        </ng-template>
+      </p-button>
+
+      <p-button
+        [text]="true"
+        [rounded]="true"
+        severity="secondary"
+        [iconOnly]="true"
         [ariaLabel]="theme.isDark() ? 'Usar tema claro' : 'Usar tema escuro'"
         [pTooltip]="theme.isDark() ? 'Tema claro' : 'Tema escuro'"
         tooltipPosition="bottom"
         (onClick)="theme.toggle()"
-      />
+      >
+        <ng-template #icon>
+          <app-swap-icon [icon]="theme.isDark() ? 'pi pi-sun' : 'pi pi-moon'" />
+        </ng-template>
+      </p-button>
       <p-button
         icon="pi pi-sign-out"
         [text]="true"
@@ -76,7 +96,7 @@
         ariaLabel="Sair"
         pTooltip="Sair"
         tooltipPosition="bottom"
-        (onClick)="auth.logout()"
+        (onClick)="logout()"
       />
     </header>
 
@@ -91,4 +111,27 @@
 <p-toast position="top-right" [style]="{ top: '4.5rem' }" />
 <p-confirmdialog [style]="{ width: '26rem' }" [breakpoints]="{ '640px': '95vw' }" />
 
-<app-transaction-form-dialog [(visible)]="newTransactionOpen" />
+<!--
+  "Lançamento excluído · Desfazer": embaixo, no centro, com a contagem dos segundos que faltam.
+  Fechou (contagem chegou a zero ou X) → exclui de verdade. Mouse em cima pausa a contagem.
+-->
+<p-toast [key]="undoToastKey" position="bottom-center" [style]="{ width: '28rem' }"
+  (onClose)="onUndoToastClose($event.message)">
+  <ng-template #message let-message let-closeFn="closeFn">
+    <!-- pr-8: espaço para o X do canto não ficar em cima do Desfazer -->
+    <div class="relative flex flex-1 items-center gap-3 pr-8 pb-1">
+      <i class="pi pi-trash" aria-hidden="true"></i>
+      <div class="min-w-0 flex-1">
+        <div class="font-semibold">{{ message.summary }}</div>
+        @if (message.detail) {
+          <div class="text-sm truncate opacity-80">{{ message.detail }}</div>
+        }
+      </div>
+      <app-undo-countdown [durationMs]="undoWindowMs" (expired)="closeFn(undefined)" />
+      <p-button label="Desfazer" icon="pi pi-undo" size="small" severity="secondary"
+        (onClick)="undoDelete(message); closeFn($event)" />
+    </div>
+  </ng-template>
+</p-toast>
+
+<app-transaction-form-dialog [visible]="newTransaction.isOpen()" (visibleChange)="newTransaction.isOpen.set($event)" />

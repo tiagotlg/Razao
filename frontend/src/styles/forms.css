@@ -1,0 +1,47 @@
+/*
+ * Formulários do app inteiro.
+ * Camada "components": vence o PrimeNG, perde para as classes utilitárias do Tailwind.
+ */
+@layer components {
+  /*
+   * Campo inválido depois que a pessoa passou por ele (ou clicou em Salvar): borda vermelha.
+   * O Angular põe "ng-invalid" e "ng-touched" sozinho no elemento que tem o formControlName;
+   * nos componentes do PrimeNG (valor, data, senha) a borda é a do <input> de dentro.
+   * Campo desabilitado não é "inválido" para o Angular, então nunca fica vermelho.
+   */
+  input.ng-invalid.ng-touched,
+  textarea.ng-invalid.ng-touched,
+  p-select.ng-invalid.ng-touched,
+  p-inputnumber.ng-invalid.ng-touched .p-inputtext,
+  p-datepicker.ng-invalid.ng-touched .p-inputtext,
+  p-password.ng-invalid.ng-touched .p-inputtext,
+  /* [invalid]="..." do PrimeNG: erros do formulário (ex.: mesma conta, senhas diferentes). Aqui ele
+     também vence a borda de foco, que no PrimeNG ganharia do vermelho. */
+  .p-invalid,
+  .p-invalid .p-inputtext {
+    border-color: var(--p-inputtext-invalid-border-color);
+  }
+
+  /*
+   * Mensagem embaixo do campo, morando NO ESPAÇO ENTRE UM CAMPO E O PRÓXIMO (o gap do formulário):
+   * posição absoluta, então não ocupa lugar no layout. Quando o erro aparece, nada é empurrado
+   * e o dialog não muda de tamanho. Por isso os formulários usam gap-6 (24px): cabe uma linha de 16px com folga.
+   * Dica fixa (cinza) também pode morar aqui: <span class="text-muted-color">.
+   */
+  :has(> .field-message) {
+    position: relative;
+  }
+  .field-message {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin-top: 2px;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis; /* uma linha só: texto longo demais não invade o campo de baixo */
+    color: var(--p-inputtext-invalid-border-color);
+  }
+}

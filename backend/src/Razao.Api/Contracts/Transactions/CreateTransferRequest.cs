@@ -11,8 +11,9 @@ public sealed record CreateTransferRequest(
     Guid ToAccountId,
     decimal Amount,
     DateOnly Date,
-    string? Description)
+    string? Description,
+    string? Notes = null)
 {
     public CreateTransferCommand ToCommand() =>
-        new(FromAccountId, ToAccountId, Amount, Date, Description);
+        new(FromAccountId, ToAccountId, Amount, Date, Description, Notes);
 }

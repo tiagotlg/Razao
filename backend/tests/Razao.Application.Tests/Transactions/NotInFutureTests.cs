@@ -9,7 +9,7 @@ public class NotInFutureTests
     private readonly CreateTransactionValidator _validator = new(new FixedClock(Today));
 
     private static CreateTransactionCommand Command(DateOnly date) =>
-        new(Guid.NewGuid(), null, TransactionType.Expense, 10m, date, "Padaria", null);
+        new(Guid.NewGuid(), Guid.NewGuid(), TransactionType.Expense, 10m, date, "Padaria", null); // com categoria: só a data varia
 
     [Fact]
     public void Today_IsValid() => Assert.True(_validator.Validate(Command(Today)).IsValid);

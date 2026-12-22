@@ -1,8 +1,12 @@
 import { Component, computed, inject, input } from '@angular/core';
 import type { ChartOptions } from 'chart.js';
 import { ChartModule } from 'primeng/chart';
+import { Skeleton } from 'primeng/skeleton';
 
+import { HideValuesService } from '../../core/privacy/hide-values.service';
 import { ThemeService } from '../../core/theme/theme.service';
+import { delayedTrue } from '../../shared/ui/delayed';
+import { EmptyState } from '../../shared/ui/empty-state';
 import { MonthlyEvolution } from './dashboard.models';
 import { buildEvolutionChartData, EvolutionColors } from './evolution-chart';
 
@@ -28,14 +32,18 @@ const BRL_COMPACT = new Intl.NumberFormat('pt-BR', { style: 'currency', currency
 /** Widget "Evolução dos últimos 12 meses": receitas × despesas por mês, em barras agrupadas. */
 @Component({
   selector: 'app-monthly-evolution-card',
-  imports: [ChartModule],
+  imports: [ChartModule, EmptyState, Skeleton],
   templateUrl: './monthly-evolution-card.html',
 })
 export class MonthlyEvolutionCard {
   private readonly theme = inject(ThemeService);
+  private readonly hideValues = inject(HideValuesService);
 
   /** null = ainda carregando. */
   readonly months = input.required<MonthlyEvolution[] | null>();
+
+  protected readonly showSkeleton = delayedTrue(() => this.months() === null);
+  protected readonly skeletonHeights = ['40%', '65%', '50%', '80%', '35%', '70%', '55%', '90%', '45%', '60%', '75%', '50%'];
 
   private readonly mode = computed(() => (this.theme.isDark() ? 'dark' : 'light'));
   protected readonly colors = computed(() => COLORS[this.mode()]);
@@ -45,6 +53,9 @@ export class MonthlyEvolutionCard {
   protected readonly options = computed<ChartOptions>(() => {
     const axis = AXIS[this.mode()];
     const months = this.months() ?? [];
+    // "Ocultar valores": as barras ficam (mostram proporção), os R$ do eixo e da dica somem
+    const hidden = this.hideValues.hidden();
+    const money = (value: number, format: Intl.NumberFormat) => (hidden ? 'R$ ••••' : format.format(value));
     return {
       maintainAspectRatio: false,
       animation: { duration: 300 },
@@ -57,17 +68,17 @@ export class MonthlyEvolutionCard {
           beginAtZero: true,
           border: { display: false },
           grid: { color: axis.grid },
-          ticks: { color: axis.text, maxTicksLimit: 5, callback: (value) => BRL_COMPACT.format(Number(value)) },
+          ticks: { color: axis.text, maxTicksLimit: 5, callback: (value) => money(Number(value), BRL_COMPACT) },
         },
       },
       plugins: {
         legend: { display: false }, // a legenda fica no cabeçalho do card, em HTML
         tooltip: {
           callbacks: {
-            label: (ctx) => ` ${ctx.dataset.label}: ${BRL.format(Number(ctx.parsed.y))}`,
+            label: (ctx) => ` ${ctx.dataset.label}: ${money(Number(ctx.parsed.y), BRL)}`,
             footer: (items) => {
               const result = months[items[0].dataIndex]?.result ?? 0;
-              return `Resultado: ${result > 0 ? '+' : ''}${BRL.format(result)}`;
+              return hidden ? 'Resultado: R$ ••••' : `Resultado: ${result > 0 ? '+' : ''}${BRL.format(result)}`;
             },
           },
         },

@@ -5,8 +5,11 @@
   [draggable]="false"
   [style]="{ width: '34rem' }"
   [breakpoints]="{ '640px': '95vw' }"
+  [focusOnShow]="false"
+  (onShow)="focusAmount()"
 >
-  <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4 pt-1">
+  <!-- gap-6: o espaço entre os campos é onde a mensagem de erro (.field-message) aparece -->
+  <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-6 pt-1 pb-2">
     <!-- Botão invisível: faz o Enter dentro do formulário salvar -->
     <button type="submit" class="hidden" aria-hidden="true" tabindex="-1"></button>
 
@@ -20,7 +23,7 @@
     />
 
     @if (mode() === 'Transfer') {
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-6">
         <div class="flex flex-col gap-1 min-w-0">
           <label for="transaction-from" class="text-sm font-medium">De</label>
           <p-select inputId="transaction-from" formControlName="accountId" [options]="accountOptions()"
@@ -32,14 +35,18 @@
               <div class="flex items-center gap-2"><span class="size-3 rounded-full" [style.background-color]="account.color"></span>{{ account.name }}</div>
             </ng-template>
           </p-select>
-          @if (showError('accountId', 'required')) {
-            <small class="text-red-500">Escolha a conta de origem.</small>
-          }
+          <small class="field-message" aria-live="polite">
+            @if (showError('accountId', 'required')) {
+              Escolha a conta de origem.
+            }
+          </small>
         </div>
         <div class="flex flex-col gap-1 min-w-0">
           <label for="transaction-to" class="text-sm font-medium">Para</label>
+          <!-- [invalid]: "mesma conta" é erro do formulário, não do campo; a borda vermelha vem daqui -->
           <p-select inputId="transaction-to" formControlName="toAccountId" [options]="accountOptions()"
-            optionLabel="name" optionValue="id" placeholder="Conta de destino" appendTo="body" [fluid]="true">
+            optionLabel="name" optionValue="id" placeholder="Conta de destino" appendTo="body" [fluid]="true"
+            [invalid]="showSameAccountError()">
             <ng-template #selectedItem let-account>
               <div class="flex items-center gap-2"><span class="size-3 rounded-full" [style.background-color]="account.color"></span>{{ account.name }}</div>
             </ng-template>
@@ -47,16 +54,17 @@
               <div class="flex items-center gap-2"><span class="size-3 rounded-full" [style.background-color]="account.color"></span>{{ account.name }}</div>
             </ng-template>
           </p-select>
-          @if (showError('toAccountId', 'required')) {
-            <small class="text-red-500">Escolha a conta de destino.</small>
-          }
-          @if (showSameAccountError()) {
-            <small class="text-red-500">Escolha uma conta diferente da origem.</small>
-          }
+          <small class="field-message" aria-live="polite">
+            @if (showError('toAccountId', 'required')) {
+              Escolha a conta de destino.
+            } @else if (showSameAccountError()) {
+              Escolha uma conta diferente da origem.
+            }
+          </small>
         </div>
       </div>
     } @else {
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-6">
         <div class="flex flex-col gap-1 min-w-0">
           <label for="transaction-account" class="text-sm font-medium">Conta</label>
           <p-select inputId="transaction-account" formControlName="accountId" [options]="accountOptions()"
@@ -68,17 +76,19 @@
               <div class="flex items-center gap-2"><span class="size-3 rounded-full" [style.background-color]="account.color"></span>{{ account.name }}</div>
             </ng-template>
           </p-select>
-          @if (showError('accountId', 'required')) {
-            <small class="text-red-500">Escolha a conta.</small>
-          }
-          @if (isEditing()) {
-            <small class="text-muted-color">A conta não pode ser alterada na edição.</small>
-          }
+          <small class="field-message" aria-live="polite">
+            @if (showError('accountId', 'required')) {
+              Escolha a conta.
+            } @else if (isEditing()) {
+              <span class="text-muted-color">A conta não pode ser alterada na edição.</span>
+            }
+          </small>
         </div>
         <div class="flex flex-col gap-1 min-w-0">
           <label for="transaction-category" class="text-sm font-medium">Categoria</label>
-          <p-select inputId="transaction-category" formControlName="categoryId" [options]="categoryOptions()"
-            optionLabel="name" optionValue="id" placeholder="Sem categoria" [showClear]="true" [filter]="true"
+          <p-select inputId="transaction-category" formControlName="categoryId" [options]="categorySelectOptions()"
+            [group]="hasCategoryGroups()" optionGroupLabel="label" optionGroupChildren="items"
+            optionLabel="name" optionValue="id" placeholder="Escolha a categoria" [filter]="true"
             filterBy="name" appendTo="body" [fluid]="true">
             <ng-template #selectedItem let-category>
               <div class="flex items-center gap-2"><i [class]="iconClass(category.icon)" [style.color]="category.color"></i>{{ category.name }}</div>
@@ -87,29 +97,37 @@
               <div class="flex items-center gap-2"><i [class]="iconClass(category.icon)" [style.color]="category.color"></i>{{ category.name }}</div>
             </ng-template>
           </p-select>
+          <small class="field-message" aria-live="polite">
+            @if (showError('categoryId', 'required')) {
+              Escolha a categoria.
+            }
+          </small>
         </div>
       </div>
     }
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-6">
       <div class="flex flex-col gap-1 min-w-0">
         <label for="transaction-amount" class="text-sm font-medium">Valor</label>
         <p-inputnumber inputId="transaction-amount" formControlName="amount" mode="currency" currency="BRL"
           locale="pt-BR" [min]="0" [fluid]="true" />
-        @if (showError('amount', 'required')) {
-          <small class="text-red-500">Informe o valor.</small>
-        }
-        @if (showError('amount', 'min')) {
-          <small class="text-red-500">O valor deve ser maior que zero.</small>
-        }
+        <small class="field-message" aria-live="polite">
+          @if (showError('amount', 'required')) {
+            Informe o valor.
+          } @else if (showError('amount', 'min')) {
+            O valor deve ser maior que zero.
+          }
+        </small>
       </div>
       <div class="flex flex-col gap-1 min-w-0">
         <label for="transaction-date" class="text-sm font-medium">Data</label>
         <p-datepicker inputId="transaction-date" formControlName="date" dateFormat="dd/mm/yy" [maxDate]="maxDate()"
           [showIcon]="true" iconDisplay="input" appendTo="body" [fluid]="true" />
-        @if (showError('date', 'required')) {
-          <small class="text-red-500">Informe a data.</small>
-        }
+        <small class="field-message" aria-live="polite">
+          @if (showError('date', 'required')) {
+            Informe a data.
+          }
+        </small>
       </div>
     </div>
 
@@ -117,24 +135,30 @@
       <label for="transaction-description" class="text-sm font-medium">Descrição</label>
       <input pInputText id="transaction-description" formControlName="description" autocomplete="off"
         [placeholder]="mode() === 'Transfer' ? 'Opcional (ex.: Guardar na poupança)' : 'Ex.: Mercado do mês'" />
-      @if (showError('description', 'required')) {
-        <small class="text-red-500">Informe a descrição.</small>
-      }
-      @if (showError('description', 'maxlength')) {
-        <small class="text-red-500">Máximo de {{ descriptionMaxLength }} caracteres.</small>
-      }
+      <small class="field-message" aria-live="polite">
+        @if (showError('description', 'required')) {
+          Informe a descrição.
+        } @else if (showError('description', 'maxlength')) {
+          Máximo de {{ descriptionMaxLength }} caracteres.
+        }
+      </small>
     </div>
 
-    @if (mode() !== 'Transfer') {
-      <div class="flex flex-col gap-1">
-        <label for="transaction-notes" class="text-sm font-medium">Observações</label>
-        <textarea pTextarea id="transaction-notes" formControlName="notes" rows="2" [autoResize]="true"
-          placeholder="Opcional"></textarea>
+    <!-- Em todos os tipos, inclusive transferência (as observações vão nas duas pernas) -->
+    <div class="flex flex-col gap-1">
+      <label for="transaction-notes" class="text-sm font-medium">Observações</label>
+      <!--
+        Cresce com o texto (a janela cresce junto) até ~6 linhas; depois rola por dentro.
+        O max-height em px é o que o autoResize do PrimeNG usa para saber onde parar.
+      -->
+      <textarea pTextarea id="transaction-notes" formControlName="notes" rows="2" [autoResize]="true"
+        style="max-height: 150px" placeholder="Opcional"></textarea>
+      <small class="field-message" aria-live="polite">
         @if (showError('notes', 'maxlength')) {
-          <small class="text-red-500">Máximo de {{ notesMaxLength }} caracteres.</small>
+          Máximo de {{ notesMaxLength }} caracteres.
         }
-      </div>
-    }
+      </small>
+    </div>
 
     @if (apiError(); as error) {
       <p-message severity="error">{{ error }}</p-message>
@@ -154,7 +178,8 @@
       }
       <div class="flex gap-2">
         <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="visible.set(false)" />
-        <p-button [label]="isEditing() ? 'Salvar' : 'Adicionar'" icon="pi pi-check" [loading]="saving()" (onClick)="save()" />
+        <p-button [label]="isEditing() ? 'Salvar' : 'Adicionar'" icon="pi pi-check" [loading]="saving()"
+          [appPulse]="savedPulse()" (onClick)="save()" />
       </div>
     </div>
   </ng-template>

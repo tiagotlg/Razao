@@ -13,9 +13,17 @@
   </header>
 
   @if (months() === null) {
-    <div class="py-10 text-center text-muted-color"><i class="pi pi-spin pi-spinner"></i></div>
+    @if (showSkeleton()) {
+      <!-- Barras "fantasma" com alturas variadas, no formato do gráfico -->
+      <div class="flex h-64 items-end gap-3 px-2 pb-6" aria-busy="true" aria-label="Carregando a evolução">
+        @for (height of skeletonHeights; track $index) {
+          <p-skeleton [height]="height" styleClass="flex-1" />
+        }
+      </div>
+    }
   } @else if (isEmpty()) {
-    <div class="py-10 text-center text-sm text-muted-color">Nenhuma receita ou despesa nos últimos 12 meses.</div>
+    <app-empty-state icon="pi pi-chart-bar" title="Nenhuma receita ou despesa nos últimos 12 meses"
+      description="Conforme você lança, a comparação mês a mês aparece aqui." />
   } @else {
     <div class="h-64">
       <p-chart type="bar" [data]="chartData()" [options]="options()" width="100%" height="100%" />

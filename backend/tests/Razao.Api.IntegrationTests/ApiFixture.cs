@@ -17,7 +17,7 @@ public sealed class ApiFixture : IAsyncLifetime
     public const string Password = "Senha@DeTeste1"; // só existe dentro do container descartável
     private const string AdminEmail = "admin@teste.local";
 
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17").Build();
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18-alpine").Build(); // a mesma versão do Railway
     private WebApplicationFactory<Program> _factory = null!;
 
     /// <summary>Cliente logado como o administrador (o e-mail de Admin:Email).</summary>

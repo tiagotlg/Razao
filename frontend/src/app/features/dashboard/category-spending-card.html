@@ -1,34 +1,48 @@
-<section class="rounded-lg border border-surface p-4">
+<!-- flex-1 + flex-col: o card estica até a altura do vizinho, e o conteúdo se centraliza no espaço -->
+<section class="flex flex-1 flex-col rounded-lg border border-surface p-4">
   <h3 class="font-semibold mb-3">Gastos por categoria</h3>
 
   @if (spending() === null) {
-    <div class="py-10 text-center text-muted-color"><i class="pi pi-spin pi-spinner"></i></div>
+    @if (showSkeleton()) {
+      <div class="flex flex-1 flex-col items-center justify-center gap-8 sm:flex-row" aria-busy="true"
+        aria-label="Carregando os gastos">
+        <p-skeleton shape="circle" size="14rem" styleClass="shrink-0" />
+        <div class="flex w-full flex-col gap-3">
+          @for (i of [0, 1, 2, 3]; track i) {
+            <div class="flex items-center gap-3">
+              <p-skeleton shape="circle" size="1.5rem" />
+              <p-skeleton height="0.9rem" styleClass="flex-1" />
+            </div>
+          }
+        </div>
+      </div>
+    }
   } @else if (slices().length === 0) {
-    <div class="py-10 text-center text-sm text-muted-color">
-      Nenhum gasto em {{ monthTitle() | lowercase }}.
-    </div>
+    <app-empty-state class="flex-1 justify-center" icon="pi pi-chart-pie"
+      [title]="'Nenhum gasto em ' + (monthTitle() | lowercase)"
+      description="As despesas do mês aparecem aqui, separadas por categoria." />
   } @else {
-    <div class="flex flex-col items-center gap-6 sm:flex-row sm:items-center">
-      <!-- Rosca com o total no meio -->
-      <div class="relative size-44 shrink-0">
+    <div class="flex flex-1 flex-col items-center justify-center gap-8 sm:flex-row">
+      <!-- Rosca com o total no meio (maior: ocupa a altura que sobra ao lado dos últimos lançamentos) -->
+      <div class="relative size-56 shrink-0">
         <p-chart type="doughnut" [data]="chartData()" [options]="options()" width="100%" height="100%" />
         <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span class="text-xs text-muted-color">Total</span>
-          <span class="font-semibold tabular-nums">{{ total() | currency }}</span>
+          <span class="text-sm text-muted-color">Total</span>
+          <app-animated-currency class="text-lg font-semibold" [value]="total()" />
         </div>
       </div>
 
       <!-- Legenda: nome, valor e % (a cor ao lado só identifica; o texto fica na cor normal) -->
-      <ul class="flex w-full flex-col gap-2 sm:max-w-sm">
+      <ul class="flex w-full flex-col gap-3 sm:max-w-sm">
         @for (slice of slices(); track slice.key) {
-          <li class="flex items-center gap-3 text-sm">
-            <span class="flex size-6 shrink-0 items-center justify-center rounded-full text-white text-xs"
+          <li class="flex items-center gap-3">
+            <span class="flex size-8 shrink-0 items-center justify-center rounded-full text-white text-sm"
               [style.background-color]="slice.color">
               <i [class]="categoryIconClass(slice.icon)"></i>
             </span>
             <span class="min-w-0 flex-1 truncate">{{ slice.name }}</span>
-            <span class="tabular-nums">{{ slice.total | currency }}</span>
-            <span class="w-14 text-right tabular-nums text-muted-color">{{ slice.percentage | number: '1.0-1' }}%</span>
+            <span class="money tabular-nums">{{ slice.total | currency }}</span>
+            <span class="w-14 text-right text-sm tabular-nums text-muted-color">{{ slice.percentage | number: '1.0-1' }}%</span>
           </li>
         }
       </ul>
