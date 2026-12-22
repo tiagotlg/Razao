@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { Button } from 'primeng/button';
@@ -9,6 +9,10 @@ import { Tag } from 'primeng/tag';
 
 import { CurrentUserService } from '../../core/auth/current-user.service';
 import { apiErrorMessage } from '../../shared/api-error';
+import { delayedTrue } from '../../shared/ui/delayed';
+import { ListSkeleton } from '../../shared/ui/list-skeleton';
+import { Pulse } from '../../shared/ui/pulse';
+import { SwapIcon } from '../../shared/ui/swap-icon';
 import { PendingInvitation, UsersService } from './users.service';
 
 /** Link pronto para mandar (WhatsApp etc.). */
@@ -25,7 +29,7 @@ interface ShareLink {
  */
 @Component({
   selector: 'app-users',
-  imports: [ReactiveFormsModule, DatePipe, Button, Dialog, InputText, Tag],
+  imports: [ReactiveFormsModule, DatePipe, Button, Dialog, InputText, ListSkeleton, Pulse, SwapIcon, Tag],
   templateUrl: './users.html',
 })
 export class Users {
@@ -39,12 +43,28 @@ export class Users {
     this.users.overview.hasValue() ? this.users.overview.value().pendingInvitations : [],
   );
 
+  /** Só mostra o skeleton se o carregamento demorar (resposta rápida não pisca nada). */
+  protected readonly showSkeleton = delayedTrue(() => this.users.overview.isLoading() && !this.users.overview.hasValue());
+
   protected readonly inviting = signal(false);
+  /** "Copiado!" por 2s depois de copiar o link. */
+  protected readonly copied = signal(false);
+  protected readonly copyPulse = signal(0);
+  private copiedTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly link = signal<ShareLink | null>(null);
 
   protected readonly inviteForm = inject(FormBuilder).nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
   });
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.copiedTimer));
+    // Link novo na janela: o botão volta a ser "Copiar"
+    effect(() => {
+      this.link();
+      this.copied.set(false);
+    });
+  }
 
   protected invite(email = this.inviteForm.controls.email.value): void {
     if (this.inviteForm.invalid && email === this.inviteForm.controls.email.value) {
@@ -104,7 +124,11 @@ export class Users {
   protected async copy(url: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(url);
-      this.messages.add({ severity: 'success', summary: 'Link copiado' });
+      // O próprio botão confirma (sem toast): o olho já está nele
+      this.copied.set(true);
+      this.copyPulse.update((n) => n + 1);
+      clearTimeout(this.copiedTimer);
+      this.copiedTimer = setTimeout(() => this.copied.set(false), 2000);
     } catch {
       this.messages.add({ severity: 'warn', summary: 'Não deu para copiar', detail: 'Selecione o link e copie com Ctrl+C.' });
     }

@@ -23,6 +23,17 @@ export function isSameMonth(a: YearMonth, b: YearMonth): boolean {
   return a.year === b.year && a.month === b.month;
 }
 
+/**
+ * Animação da troca de conteúdo: o mês seguinte entra pela direita, o anterior pela esquerda
+ * (a direção mostra se você foi para frente ou para trás no tempo). Mesmo mês (ex.: trocou a conta): só aparece.
+ */
+export function monthSlideClass(previous: YearMonth, next: YearMonth): string {
+  const delta = next.year * 12 + next.month - (previous.year * 12 + previous.month);
+  if (delta > 0) return 'razao-slide-next';
+  if (delta < 0) return 'razao-slide-prev';
+  return 'razao-fade-in';
+}
+
 const MONTH_FORMAT = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' });
 
 /** "Dezembro de 2026". */

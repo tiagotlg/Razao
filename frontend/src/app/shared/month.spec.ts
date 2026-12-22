@@ -1,4 +1,4 @@
-import { addMonths, currentMonth, dateToIso, isoToDate, isSameMonth, monthLabel, toIsoDate } from './month';
+import { addMonths, currentMonth, dateToIso, isoToDate, isSameMonth, monthLabel, monthSlideClass, toIsoDate } from './month';
 
 describe('month', () => {
   it('currentMonth usa mês de 1 a 12', () => {
@@ -32,5 +32,20 @@ describe('month', () => {
     expect(date.getDate()).toBe(5);
     expect(dateToIso(date)).toBe('2026-12-05');
     expect(dateToIso(new Date(2026, 0, 1, 23, 59))).toBe('2026-01-01');
+  });
+});
+
+describe('monthSlideClass', () => {
+  it('mês seguinte entra pela direita, inclusive virando o ano', () => {
+    expect(monthSlideClass({ year: 2026, month: 11 }, { year: 2026, month: 12 })).toBe('razao-slide-next');
+    expect(monthSlideClass({ year: 2026, month: 12 }, { year: 2027, month: 1 })).toBe('razao-slide-next');
+  });
+
+  it('mês anterior entra pela esquerda', () => {
+    expect(monthSlideClass({ year: 2027, month: 1 }, { year: 2026, month: 12 })).toBe('razao-slide-prev');
+  });
+
+  it('mesmo mês (trocou a conta) só aparece', () => {
+    expect(monthSlideClass({ year: 2026, month: 12 }, { year: 2026, month: 12 })).toBe('razao-fade-in');
   });
 });

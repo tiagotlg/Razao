@@ -16,9 +16,11 @@
         <div class="flex flex-1 min-w-64 flex-col gap-1">
           <input pInputText type="email" formControlName="email" placeholder="email@exemplo.com"
                  aria-label="E-mail de quem você quer convidar" [fluid]="true" />
-          @if (inviteForm.controls.email.touched && inviteForm.controls.email.invalid) {
-            <small class="text-red-500">Informe um e-mail válido.</small>
-          }
+          <small class="field-message" aria-live="polite">
+            @if (inviteForm.controls.email.touched && inviteForm.controls.email.invalid) {
+              Informe um e-mail válido.
+            }
+          </small>
         </div>
         <p-button type="submit" label="Gerar convite" icon="pi pi-send" [loading]="inviting()" />
       </form>
@@ -39,7 +41,9 @@
                       (onClick)="resetPassword(user)" />
           </li>
         } @empty {
-          <li class="p-3 text-muted-color">Carregando...</li>
+          @if (showSkeleton()) {
+            <li><app-list-skeleton [rows]="2" [avatar]="false" /></li>
+          }
         }
       </ul>
     </section>
@@ -77,7 +81,12 @@
       <p>Mande este link para <strong>{{ l.email }}</strong>.</p>
       <div class="flex gap-2">
         <input pInputText [value]="l.url" readonly aria-label="Link" class="flex-1 min-w-0" (focus)="$any($event.target).select()" />
-        <p-button icon="pi pi-copy" label="Copiar" (onClick)="copy(l.url)" />
+        <!-- Copiou: o ícone troca para ✓ (crossfade) e o botão pulsa; volta sozinho em 2s -->
+        <p-button [label]="copied() ? 'Copiado!' : 'Copiar'" [appPulse]="copyPulse()" (onClick)="copy(l.url)">
+          <ng-template #icon>
+            <app-swap-icon [icon]="copied() ? 'pi pi-check' : 'pi pi-copy'" />
+          </ng-template>
+        </p-button>
       </div>
       <p class="text-sm text-muted-color">{{ l.validity }} Depois de fechar esta janela, o link não aparece de novo.</p>
     </div>

@@ -8,32 +8,40 @@
       <p-button label="Tentar de novo" [text]="true" size="small" (onClick)="dashboard.reload()" />
     </div>
   } @else if (cards().length) {
-    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <!-- Enquanto os dados novos chegam, os antigos ficam na tela, esmaecidos (sem piscar) -->
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4" [class.razao-stale]="isStale()">
       @for (card of cards(); track card.key) {
         <!-- Só o Saldo é link: leva ao Extrato, onde dá para ver os meses anteriores -->
         <a class="rounded-lg border border-surface p-4"
           [routerLink]="card.key === 'balance' ? '/extrato' : null"
           [class.cursor-pointer]="card.key === 'balance'"
           [class.hover:bg-emphasis]="card.key === 'balance'"
+          [class.razao-pressable]="card.key === 'balance'"
           [attr.title]="card.key === 'balance' ? 'Abrir o extrato' : null">
           <div class="flex items-center justify-between text-sm text-muted-color">
             <span>{{ card.label }}</span>
             <i [class]="cardIcons[card.key]"></i>
           </div>
-          <div class="mt-1 text-xl font-semibold tabular-nums" [class]="toneClasses[card.tone]">
-            {{ card.value | currency }}
+          <!-- O número "conta" do valor antigo até o novo -->
+          <div class="mt-1 text-xl font-semibold" [class]="toneClasses[card.tone]">
+            <app-animated-currency [value]="card.value" />
           </div>
         </a>
       }
     </div>
-  } @else {
-    <div class="p-8 text-center text-muted-color">
-      <i class="pi pi-spin pi-spinner mr-2"></i>Carregando o resumo...
+  } @else if (showCardsSkeleton()) {
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-busy="true" aria-label="Carregando o resumo">
+      @for (i of [0, 1, 2, 3]; track i) {
+        <div class="flex flex-col gap-3 rounded-lg border border-surface p-4">
+          <p-skeleton width="50%" height="0.9rem" />
+          <p-skeleton width="70%" height="1.5rem" />
+        </div>
+      }
     </div>
   }
 
   <div class="grid gap-4 lg:grid-cols-2">
-    <app-category-spending-card [spending]="spending()" [monthTitle]="monthTitle" />
+    <app-category-spending-card [spending]="spending()" [monthTitle]="monthTitle" [class.razao-stale]="isStale()" />
 
     <!-- Últimos lançamentos -->
     <section class="flex flex-col rounded-lg border border-surface">
@@ -44,10 +52,11 @@
 
       @if (recent.error()) {
         <div class="px-4 pb-4 text-sm text-red-500">Não foi possível carregar os lançamentos.</div>
-      } @else {
-        <ul>
-          @for (t of recentItems(); track t.id) {
-            <li class="flex items-center gap-3 px-4 py-3 border-t border-surface">
+      } @else if (recentItems(); as items) {
+        <ul [class.razao-stale]="isRecentStale()">
+          @for (t of items; track t.id) {
+            <!-- Recém-criado: entra com um destaque rápido -->
+            <li class="flex items-center gap-3 px-4 py-3 border-t border-surface" [class.razao-row-new]="isNew(t)">
               <span class="flex size-8 shrink-0 items-center justify-center rounded-full text-white"
                 [style.background-color]="iconColor(t)">
                 <i [class]="iconClass(t)"></i>
@@ -61,25 +70,25 @@
                   }
                 </div>
               </div>
-              <span class="tabular-nums whitespace-nowrap font-medium"
+              <span class="money tabular-nums whitespace-nowrap font-medium"
                 [class.text-green-500]="t.signedAmount > 0" [class.text-red-500]="t.signedAmount < 0">
                 {{ t.signedAmount | currency }}
               </span>
             </li>
           } @empty {
-            @if (recent.isLoading()) {
-              <li class="px-4 py-6 text-center text-muted-color"><i class="pi pi-spin pi-spinner"></i></li>
-            } @else {
-              <li class="px-4 py-6 text-center text-sm text-muted-color border-t border-surface">
-                Nenhuma receita ou despesa ainda. Use o <strong>+</strong> da topbar para lançar.
-              </li>
-            }
+            <li class="border-t border-surface">
+              <app-empty-state icon="pi pi-receipt" title="Nenhuma receita ou despesa ainda"
+                description="Lance a primeira pelo botão abaixo ou pelo + da topbar (atalho N).">
+                <p-button label="Novo lançamento" icon="pi pi-plus" size="small" (onClick)="newTransaction.open()" />
+              </app-empty-state>
+            </li>
           }
         </ul>
+      } @else if (showRecentSkeleton()) {
+        <app-list-skeleton [rows]="5" class="border-t border-surface" />
       }
     </section>
   </div>
 
-  <app-monthly-evolution-card [months]="evolution()" />
+  <app-monthly-evolution-card [months]="evolution()" [class.razao-stale]="isStale()" />
 </div>
-

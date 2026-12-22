@@ -1,11 +1,11 @@
 <div class="flex flex-col gap-4">
-  <!-- Navegação de mês -->
+  <!-- Navegação de mês (atalhos: ← e →) -->
   <div class="flex flex-wrap items-center gap-2">
-    <p-button icon="pi pi-chevron-left" [rounded]="true" [text]="true" severity="secondary"
-      ariaLabel="Mês anterior" (onClick)="previousMonth()" />
+    <p-button icon="pi pi-chevron-left" [rounded]="true" [text]="true" severity="secondary" size="large"
+      ariaLabel="Mês anterior" pTooltip="Mês anterior (←)" tooltipPosition="bottom" (onClick)="previousMonth()" />
     <h2 class="text-lg font-semibold min-w-44 text-center">{{ monthTitle() }}</h2>
-    <p-button icon="pi pi-chevron-right" [rounded]="true" [text]="true" severity="secondary"
-      ariaLabel="Próximo mês" (onClick)="nextMonth()" />
+    <p-button icon="pi pi-chevron-right" [rounded]="true" [text]="true" severity="secondary" size="large"
+      ariaLabel="Próximo mês" pTooltip="Próximo mês (→)" tooltipPosition="bottom" (onClick)="nextMonth()" />
     @if (!isCurrentMonth()) {
       <p-button label="Mês atual" [text]="true" size="small" (onClick)="goToCurrentMonth()" />
     }
@@ -80,7 +80,12 @@
       Não foi possível carregar os lançamentos.
       <p-button label="Tentar de novo" [text]="true" size="small" (onClick)="result.reload()" />
     </div>
-  } @else {
+  } @else if (hasData()) {
+    <!--
+      Os dados antigos ficam na tela (esmaecidos) até os novos chegarem, em vez do spinner por cima.
+      Trocou o mês: o novo entra deslizando para o lado da navegação.
+    -->
+    <div [appReplayAnimation]="view().key" [replayClass]="view().animation" [class.razao-stale]="isStale()">
     <p-table
       [value]="rows()"
       [lazy]="true"
@@ -88,12 +93,12 @@
       [rows]="pageSize"
       [first]="first()"
       [totalRecords]="total()"
-      [loading]="result.isLoading()"
       [showCurrentPageReport]="true"
       currentPageReportTemplate="{first}–{last} de {totalRecords}"
       (onLazyLoad)="onLazyLoad($event)"
       [tableStyle]="{ 'table-layout': 'fixed' }"
       dataKey="id"
+      [rowTrackBy]="trackById"
     >
       <ng-template #header>
         <tr>
@@ -107,7 +112,12 @@
       </ng-template>
 
       <ng-template #body let-transaction>
-        <tr>
+        <!--
+          Lei de Fitts: a linha inteira é o alvo do clique (abre a edição), não só o ✎.
+          Transferência não abre nada: a API não edita transferência.
+        -->
+        <tr [class.cursor-pointer]="!isTransfer(transaction)" [class.razao-row-new]="isNew(transaction)"
+          (click)="!isTransfer(transaction) && openEdit(transaction)">
           <td class="tabular-nums">{{ transaction.date | date: 'dd/MM' }}</td>
           <td>
             <div class="font-medium truncate">{{ transaction.description }}</div>
@@ -132,35 +142,48 @@
           </td>
           <td class="hidden lg:table-cell truncate">{{ transaction.accountName }}</td>
           <td
-            class="text-right tabular-nums whitespace-nowrap font-medium"
+            class="money text-right tabular-nums whitespace-nowrap font-medium"
             [class.text-green-500]="transaction.signedAmount > 0"
             [class.text-red-500]="transaction.signedAmount < 0"
           >
             {{ transaction.signedAmount | currency }}
           </td>
-          <td class="text-right whitespace-nowrap">
+          <!-- Os botões não disparam o clique da linha -->
+          <td class="text-right whitespace-nowrap" (click)="$event.stopPropagation()">
             @if (!isTransfer(transaction)) {
               <p-button icon="pi pi-pencil" [rounded]="true" [text]="true" severity="secondary"
                 [ariaLabel]="'Editar ' + transaction.description" (onClick)="openEdit(transaction)" />
             }
             <p-button icon="pi pi-trash" [rounded]="true" [text]="true" severity="secondary"
-              [ariaLabel]="'Excluir ' + transaction.description" (onClick)="confirmDelete(transaction)" />
+              [ariaLabel]="'Excluir ' + transaction.description" (onClick)="delete(transaction, $event)" />
           </td>
         </tr>
       </ng-template>
 
       <ng-template #emptymessage>
         <tr>
-          <td colspan="6" class="text-center text-muted-color py-8">
+          <td colspan="6">
             @if (hasExtraFilters()) {
-              Nenhum lançamento em {{ monthTitle() }} com esses filtros.
+              <app-empty-state icon="pi pi-filter" [title]="'Nenhum lançamento em ' + monthTitle() + ' com esses filtros'"
+                description="Tente outra categoria, outro tipo ou outra busca.">
+                <p-button label="Limpar filtros" icon="pi pi-filter-slash" size="small" severity="secondary"
+                  (onClick)="clearFilters()" />
+              </app-empty-state>
             } @else {
-              Nenhum lançamento em {{ monthTitle() }}.
+              <app-empty-state icon="pi pi-receipt" [title]="'Nenhum lançamento em ' + monthTitle()"
+                description="Lance receitas, despesas e transferências pelo botão abaixo ou pelo + da topbar (atalho N).">
+                <p-button label="Novo lançamento" icon="pi pi-plus" size="small" (onClick)="newTransaction.open()" />
+              </app-empty-state>
             }
           </td>
         </tr>
       </ng-template>
     </p-table>
+    </div>
+  } @else if (showSkeleton()) {
+    <div class="rounded-lg border border-surface">
+      <app-list-skeleton [rows]="8" [avatar]="false" />
+    </div>
   }
 </div>
 

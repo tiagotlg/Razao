@@ -18,8 +18,10 @@ import { SelectedAccountService } from '../../core/account-selection/selected-ac
 import { apiErrorMessage } from '../../shared/api-error';
 import { categoryIconClass } from '../../shared/category-icons';
 import { isoToDate } from '../../shared/month';
+import { Pulse } from '../../shared/ui/pulse';
 import { AccountsService } from '../accounts/accounts.service';
 import { CategoriesService } from '../categories/categories.service';
+import { RecentCategoriesService, splitByRecent } from './recent-categories';
 import {
   applyModeRules,
   buildTransactionForm,
@@ -50,6 +52,7 @@ import { TransactionsService } from './transactions.service';
     InputNumber,
     InputText,
     Message,
+    Pulse,
     ReactiveFormsModule,
     Select,
     SelectButton,
@@ -63,6 +66,7 @@ export class TransactionFormDialog {
   private readonly categories = inject(CategoriesService);
   private readonly selectedAccount = inject(SelectedAccountService);
   private readonly messages = inject(MessageService);
+  private readonly recentCategories = inject(RecentCategoriesService);
 
   readonly visible = model(false);
   readonly transaction = input<Transaction | null>(null);
@@ -77,10 +81,12 @@ export class TransactionFormDialog {
     initialValue: this.form.controls.mode.value,
   });
 
-  /** "Continuar adicionando": marcado, a janela fica aberta e limpa depois de salvar. */
+  /** "Continuar adicionando": marcado, a janela fica aberta e limpa depois de salvar. Volta desmarcado a cada abertura. */
   protected readonly keepAdding = signal(false);
   protected readonly saving = signal(false);
   protected readonly apiError = signal<string | null>(null);
+  /** Sobe a cada "Adicionar" com "Continuar adicionando": o botão pulsa, confirmando que salvou. */
+  protected readonly savedPulse = signal(0);
   /** O DatePicker não deixa escolher depois de hoje (a API também recusa data no futuro). */
   protected readonly maxDate = signal(new Date());
 
@@ -104,6 +110,22 @@ export class TransactionFormDialog {
     const kind = this.mode() === 'Income' ? 'Income' : 'Expense';
     return all.filter((c) => c.kind === kind);
   });
+
+  /**
+   * Lei de Hick (menos opções, decisão mais rápida): as últimas usadas aparecem primeiro, num grupo
+   * "Recentes". Sem recentes, a lista fica simples, sem grupos.
+   */
+  private readonly categoryGroups = computed(() => {
+    const { recent, others } = splitByRecent(this.categoryOptions(), this.recentCategories.ids());
+    return recent.length === 0
+      ? null
+      : [
+          { label: 'Recentes', items: recent },
+          { label: 'Outras', items: others },
+        ];
+  });
+  protected readonly hasCategoryGroups = computed(() => this.categoryGroups() !== null);
+  protected readonly categorySelectOptions = computed(() => this.categoryGroups() ?? this.categoryOptions());
 
   constructor() {
     // Toda vez que a janela abre, o formulário recomeça: vazio (criar) ou com o lançamento (editar)
@@ -154,8 +176,10 @@ export class TransactionFormDialog {
     request.subscribe({
       next: () => {
         this.saving.set(false);
+        if (value.mode !== 'Transfer' && value.categoryId) this.recentCategories.use(value.categoryId);
         this.messages.add({ severity: 'success', summary, detail: value.description.trim() || undefined });
         if (!editing && this.keepAdding()) {
+          this.savedPulse.update((n) => n + 1);
           this.prepareNext();
         } else {
           this.visible.set(false);
@@ -168,6 +192,11 @@ export class TransactionFormDialog {
     });
   }
 
+  /** Ao abrir, o cursor já está no Valor: é o primeiro campo que a pessoa preenche. */
+  protected focusAmount(): void {
+    document.getElementById('transaction-amount')?.focus();
+  }
+
   private onModeChange(mode: TransactionFormMode): void {
     applyModeRules(this.form, mode);
     const categoryId = this.form.controls.categoryId.value;
@@ -178,6 +207,7 @@ export class TransactionFormDialog {
 
   private resetForm(transaction: Transaction | null): void {
     this.apiError.set(null);
+    this.keepAdding.set(false); // toda janela nova começa sem "Continuar adicionando"
     this.maxDate.set(new Date());
 
     if (transaction) {
@@ -195,9 +225,14 @@ export class TransactionFormDialog {
       this.form.controls.accountId.disable();
     } else {
       this.form.controls.accountId.enable();
-      // Já vem com a conta escolhida na topbar, se for uma conta ativa
+      // Já vem com a conta escolhida na topbar (se for ativa); com uma conta só, já vem com ela
       const selectedId = this.selectedAccount.selectedId();
-      const accountId = this.accountOptions().some((a) => a.id === selectedId) ? (selectedId ?? '') : '';
+      const active = this.accountOptions();
+      const accountId = active.some((a) => a.id === selectedId)
+        ? (selectedId ?? '')
+        : active.length === 1
+          ? active[0].id
+          : '';
       this.form.reset({
         mode: 'Expense',
         accountId,
