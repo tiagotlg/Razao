@@ -1,0 +1,168 @@
+/*
+ * Movimento do app: durações, curva, efeitos globais e as animações usadas pelos componentes.
+ * Regra: nenhum número de duração solto pelo app; todo efeito usa estes tokens.
+ * Camada "components": vence o PrimeNG, perde para as classes utilitárias do Tailwind.
+ */
+@layer components {
+  :root {
+    /* Feedback imediato (clique, hover) */
+    --razao-duration-fast: 150ms;
+    /* Trocas pequenas (ícones, máscara do dialog, linhas) */
+    --razao-duration-base: 220ms;
+    /* Mudanças maiores (números contando, mês deslizando, revelar valores) */
+    --razao-duration-slow: 400ms;
+    /* Sai rápido e desacelera no fim: parece "físico" */
+    --razao-ease: cubic-bezier(0.2, 0, 0, 1);
+    /* Para o pulso: passa um pouco do ponto e volta */
+    --razao-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* ── Feedback de clique: o elemento "afunda" 3% enquanto está pressionado ── */
+  .p-button,
+  .razao-pressable {
+    /* As 5 primeiras transições são as do PrimeNG (repetidas aqui porque "transition" não soma) */
+    transition:
+      background var(--p-button-transition-duration),
+      color var(--p-button-transition-duration),
+      border-color var(--p-button-transition-duration),
+      outline-color var(--p-button-transition-duration),
+      box-shadow var(--p-button-transition-duration),
+      scale var(--razao-duration-fast) var(--razao-ease);
+  }
+  .p-button:not(:disabled):active,
+  .razao-pressable:active {
+    scale: 0.97;
+  }
+
+  /* ── Fundo borrado atrás de dialogs, confirmações e da gaveta do menu ── */
+  .p-overlay-mask {
+    backdrop-filter: blur(4px);
+  }
+  .p-overlay-mask-enter-active {
+    animation:
+      p-animate-overlay-mask-enter var(--razao-duration-base) forwards,
+      razao-mask-blur-in var(--razao-duration-base) var(--razao-ease) forwards;
+  }
+  .p-overlay-mask-leave-active {
+    animation:
+      p-animate-overlay-mask-leave var(--razao-duration-base) forwards,
+      razao-mask-blur-out var(--razao-duration-base) var(--razao-ease) forwards;
+  }
+
+  /* ── Pulso de confirmação (diretiva appPulse) ── */
+  p-button.razao-pulse .p-button,
+  .razao-pulse:not(p-button) {
+    animation: razao-pulse var(--razao-duration-slow) var(--razao-ease-spring);
+  }
+
+  /* ── Crossfade de ícones com blur (componente app-swap-icon) ── */
+  .razao-icon-in {
+    animation: razao-icon-in var(--razao-duration-base) var(--razao-ease) both;
+  }
+  .razao-icon-out {
+    animation: razao-icon-out var(--razao-duration-base) var(--razao-ease) both;
+  }
+
+  /* ── Conteúdo do mês trocando (diretiva appReplayAnimation) ── */
+  .razao-slide-next {
+    animation: razao-slide-next var(--razao-duration-base) var(--razao-ease);
+  }
+  .razao-slide-prev {
+    animation: razao-slide-prev var(--razao-duration-base) var(--razao-ease);
+  }
+  .razao-fade-in {
+    animation: razao-fade-in var(--razao-duration-base) var(--razao-ease);
+  }
+
+  /* Dados antigos na tela enquanto os novos chegam */
+  .razao-stale {
+    opacity: 0.55;
+    transition: opacity var(--razao-duration-base) var(--razao-ease);
+  }
+
+  /* ── Linhas: a recém-criada entra com destaque; a excluída sai deslizando ── */
+  .razao-row-new {
+    animation:
+      razao-fade-in var(--razao-duration-base) var(--razao-ease),
+      razao-highlight 1.6s var(--razao-ease);
+  }
+  .razao-row-leave {
+    animation: razao-row-leave var(--razao-duration-base) var(--razao-ease) forwards;
+  }
+
+  /* ── Ocultar valores: todo valor em R$ tem a classe "money" ── */
+  .money {
+    transition: filter var(--razao-duration-base) var(--razao-ease);
+  }
+  .razao-hide-values .money {
+    filter: blur(0.4em);
+    user-select: none;
+  }
+  /* Ao mostrar de novo: uma máscara passa da esquerda para a direita revelando o valor */
+  .razao-revealing .money {
+    mask-image: linear-gradient(90deg, #000 45%, rgb(0 0 0 / 0.15) 55%);
+    mask-size: 220% 100%;
+    animation: razao-reveal var(--razao-duration-slow) var(--razao-ease) forwards;
+  }
+
+  @keyframes razao-mask-blur-in {
+    from { backdrop-filter: blur(0); }
+    to { backdrop-filter: blur(4px); }
+  }
+  @keyframes razao-mask-blur-out {
+    from { backdrop-filter: blur(4px); }
+    to { backdrop-filter: blur(0); }
+  }
+  @keyframes razao-pulse {
+    0% { scale: 1; box-shadow: 0 0 0 0 color-mix(in srgb, var(--p-primary-color) 55%, transparent); }
+    40% { scale: 1.06; }
+    100% { scale: 1; box-shadow: 0 0 0 10px transparent; }
+  }
+  @keyframes razao-icon-in {
+    from { opacity: 0; filter: blur(4px); scale: 0.5; }
+    to { opacity: 1; filter: blur(0); scale: 1; }
+  }
+  @keyframes razao-icon-out {
+    from { opacity: 1; filter: blur(0); scale: 1; }
+    to { opacity: 0; filter: blur(4px); scale: 0.5; }
+  }
+  @keyframes razao-slide-next {
+    from { opacity: 0; translate: 24px 0; }
+    to { opacity: 1; translate: 0 0; }
+  }
+  @keyframes razao-slide-prev {
+    from { opacity: 0; translate: -24px 0; }
+    to { opacity: 1; translate: 0 0; }
+  }
+  @keyframes razao-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes razao-highlight {
+    from { background-color: color-mix(in srgb, var(--p-primary-color) 22%, transparent); }
+    to { background-color: transparent; }
+  }
+  @keyframes razao-row-leave {
+    to { opacity: 0; translate: 16px 0; }
+  }
+  @keyframes razao-reveal {
+    from { mask-position: 100% 0; }
+    to { mask-position: 0 0; }
+  }
+}
+
+/*
+ * "Reduzir movimento" (Windows: Configurações → Acessibilidade → Efeitos visuais → Efeitos de animação).
+ * Fora de camada e com !important para vencer tudo, inclusive o PrimeNG.
+ * 0.01ms (e não 0): os eventos de fim de animação continuam disparando, e quem espera por eles não trava.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -76,6 +76,11 @@ export class CategoryFormDialog {
     return control.touched && control.hasError(error);
   }
 
+  /** Ao abrir, o cursor já está no Nome (pula o Tipo, que quase sempre já vem certo). Desabilitado, não recebe foco. */
+  protected focusName(): void {
+    document.getElementById('category-name')?.focus();
+  }
+
   protected save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();

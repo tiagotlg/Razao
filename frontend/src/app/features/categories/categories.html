@@ -16,8 +16,8 @@
                 <h2 class="text-lg font-semibold">{{ section.title }}</h2>
                 <p-button label="Nova categoria" icon="pi pi-plus" (onClick)="openCreate(section.kind)" />
             </div>
-            <p-table [value]="section.items" [tableStyle]="{ 'table-layout': 'fixed' }"
-                [loading]="categories.list.isLoading() && !categories.list.hasValue()" dataKey="id">
+            @if (loaded()) {
+            <p-table [value]="section.items" [tableStyle]="{ 'table-layout': 'fixed' }" dataKey="id" [rowTrackBy]="trackById">
                 <ng-template #header>
                     <tr>
                         <th>Categoria</th>
@@ -25,7 +25,8 @@
                     </tr>
                 </ng-template>
                 <ng-template #body let-category>
-                    <tr>
+                    <!-- Lei de Fitts: a linha inteira abre a edição, não só o ✎ -->
+                    <tr class="cursor-pointer" (click)="openEdit(category)">
                         <td>
                             <div class="flex items-center gap-3">
                                 <span class="flex size-8 shrink-0 items-center justify-center rounded-full text-white"
@@ -37,7 +38,8 @@
                                 </div>
                             </div>
                         </td>
-                        <td class="text-right whitespace-nowrap">
+                        <!-- Os botões não disparam o clique da linha -->
+                        <td class="text-right whitespace-nowrap" (click)="$event.stopPropagation()">
                             <p-button icon="pi pi-pencil" [rounded]="true" [text]="true" severity="secondary"
                                 [ariaLabel]="'Editar ' + category.name" (onClick)="openEdit(category)" />
                             <p-button icon="pi pi-trash" [rounded]="true" [text]="true" severity="secondary"
@@ -47,12 +49,22 @@
                 </ng-template>
                 <ng-template #emptymessage>
                     <tr>
-                        <td colspan="2" class="text-center text-muted-color py-8">
-                            Não existe Categoria. Crie a primeira em "Nova categoria".
+                        <td colspan="2">
+                            <app-empty-state icon="pi pi-tags"
+                                [title]="section.kind === 'Income' ? 'Nenhuma categoria de receita' : 'Nenhuma categoria de despesa'"
+                                description="Categorias organizam os lançamentos e os gastos do Dashboard.">
+                                <p-button label="Nova categoria" icon="pi pi-plus" size="small"
+                                    (onClick)="openCreate(section.kind)" />
+                            </app-empty-state>
                         </td>
                     </tr>
                 </ng-template>
             </p-table>
+            } @else if (showSkeleton()) {
+            <div class="rounded-lg border border-surface">
+                <app-list-skeleton [rows]="5" />
+            </div>
+            }
         </div>
 
         }

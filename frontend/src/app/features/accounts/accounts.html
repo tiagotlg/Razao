@@ -9,8 +9,8 @@
       Não foi possível carregar as contas.
       <p-button label="Tentar de novo" [text]="true" size="small" (onClick)="accounts.reload()" />
     </div>
-  } @else {
-    <p-table [value]="active()" [tableStyle]="{ 'table-layout': 'fixed' }" [loading]="accounts.list.isLoading() && !accounts.list.hasValue()" dataKey="id">
+  } @else if (loaded()) {
+    <p-table [value]="active()" [tableStyle]="{ 'table-layout': 'fixed' }" dataKey="id" [rowTrackBy]="trackById">
       <ng-template #header>
         <tr>
           <th>Conta</th>
@@ -20,7 +20,8 @@
         </tr>
       </ng-template>
       <ng-template #body let-account>
-        <tr>
+        <!-- Lei de Fitts: a linha inteira abre a edição, não só o ✎ -->
+        <tr class="cursor-pointer" (click)="openEdit(account)">
           <td>
             <div class="flex items-center gap-3">
               <span class="size-3 shrink-0 rounded-full" [style.background-color]="account.color"></span>
@@ -33,10 +34,11 @@
             </div>
           </td>
           <td class="hidden sm:table-cell">{{ typeLabel(account.type) }}</td>
-          <td class="text-right tabular-nums whitespace-nowrap" [class.text-red-500]="account.currentBalance < 0">
-            {{ account.currentBalance | currency }}
+          <td class="text-right whitespace-nowrap" [class.text-red-500]="account.currentBalance < 0">
+            <app-animated-currency [value]="account.currentBalance" />
           </td>
-          <td class="text-right whitespace-nowrap">
+          <!-- Os botões não disparam o clique da linha -->
+          <td class="text-right whitespace-nowrap" (click)="$event.stopPropagation()">
             <p-button icon="pi pi-pencil" [rounded]="true" [text]="true" severity="secondary"
               [ariaLabel]="'Editar ' + account.name" (onClick)="openEdit(account)" />
             <p-button icon="pi pi-ellipsis-v" [rounded]="true" [text]="true" severity="secondary"
@@ -46,8 +48,11 @@
       </ng-template>
       <ng-template #emptymessage>
         <tr>
-          <td colspan="4" class="text-center text-muted-color py-8">
-            Nenhuma conta ativa. Crie a primeira em "Nova conta".
+          <td colspan="4">
+            <app-empty-state icon="pi pi-wallet" title="Nenhuma conta ativa"
+              description="Cadastre suas contas bancárias para acompanhar o saldo de cada uma.">
+              <p-button label="Nova conta" icon="pi pi-plus" size="small" (onClick)="openCreate()" />
+            </app-empty-state>
           </td>
         </tr>
       </ng-template>
@@ -76,7 +81,7 @@
                   </div>
                 </td>
                 <td class="hidden sm:table-cell w-32">{{ typeLabel(account.type) }}</td>
-                <td class="text-right tabular-nums whitespace-nowrap w-40">{{ account.currentBalance | currency }}</td>
+                <td class="money text-right tabular-nums whitespace-nowrap w-40">{{ account.currentBalance | currency }}</td>
                 <td class="w-24 text-right">
                   <p-button icon="pi pi-ellipsis-v" [rounded]="true" [text]="true" severity="secondary"
                     [ariaLabel]="'Mais ações para ' + account.name" (onClick)="openMenu($event, account)" />
@@ -87,6 +92,10 @@
         }
       </section>
     }
+  } @else if (showSkeleton()) {
+    <div class="rounded-lg border border-surface">
+      <app-list-skeleton [rows]="3" [avatar]="false" />
+    </div>
   }
 </div>
 

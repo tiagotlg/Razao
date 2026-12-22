@@ -8,6 +8,10 @@ import { CategoryFormDialog } from './category-form-dialog';
 import { Button } from 'primeng/button';
 import { TableModule } from 'primeng/table';
 import { categoryIconClass } from '../../shared/category-icons';
+import { lastValue } from '../../shared/last-value';
+import { delayedTrue } from '../../shared/ui/delayed';
+import { EmptyState } from '../../shared/ui/empty-state';
+import { ListSkeleton } from '../../shared/ui/list-skeleton';
 
 /**
  * Página Categorias: duas listas (Receitas e Despesas), criar/editar e excluir.
@@ -15,7 +19,7 @@ import { categoryIconClass } from '../../shared/category-icons';
  */
 @Component({
   selector: 'app-categories',
-  imports: [CategoryFormDialog, Button, TableModule],
+  imports: [CategoryFormDialog, Button, EmptyState, ListSkeleton, TableModule],
   templateUrl: './categories.html',
 })
 export class Categories {
@@ -25,8 +29,15 @@ export class Categories {
 
   protected readonly iconClass = categoryIconClass;
 
+  /** A última lista que chegou: não some enquanto recarrega. */
+  private readonly list = lastValue(this.categories.list);
+  protected readonly loaded = computed(() => this.list() !== undefined);
+  /** Só se demorar mais que ~150ms: resposta rápida não pisca nada. */
+  protected readonly showSkeleton = delayedTrue(() => this.list() === undefined);
+  protected readonly trackById = (_index: number, category: Category) => category.id;
+
   /** Todas as categorias, separadas em Receitas e Despesas. */
-  private readonly all = computed(() => (this.categories.list.hasValue() ? this.categories.list.value() : []));
+  private readonly all = computed(() => this.list() ?? []);
   protected readonly incomes = computed(() => this.all().filter((a) => a.kind === 'Income'));
   protected readonly expenses = computed(() => this.all().filter((a) => a.kind === 'Expense'));
 

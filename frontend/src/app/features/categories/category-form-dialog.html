@@ -5,8 +5,11 @@
   [draggable]="false"
   [style]="{ width: '28rem' }"
   [breakpoints]="{ '640px': '95vw' }"
+  [focusOnShow]="false"
+  (onShow)="focusName()"
 >
-  <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4 pt-1">
+  <!-- gap-6: o espaço entre os campos é onde a mensagem de erro (.field-message) aparece -->
+  <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-6 pt-1 pb-2">
     <!-- Botão invisível: faz o Enter dentro do formulário salvar -->
     <button type="submit" class="hidden" aria-hidden="true" tabindex="-1"></button>
 
@@ -28,18 +31,24 @@
     <div class="flex flex-col gap-1">
       <label for="category-name" class="text-sm font-medium">Nome</label>
       <input pInputText id="category-name" formControlName="name" placeholder="Ex.: Pets" autocomplete="off" />
-      @if (showError('name', 'required')) {
-        <small class="text-red-500">Informe o nome da categoria.</small>
-      }
-      @if (showError('name', 'maxlength')) {
-        <small class="text-red-500">Máximo de {{ nameMaxLength }} caracteres.</small>
-      }
-      @if (isNameLocked()) {
-        <small class="text-muted-color">O nome não pode ser alterado porque a categoria já tem lançamentos.</small>
-      }
+      <small class="field-message" aria-live="polite">
+        @if (showError('name', 'required')) {
+          Informe o nome da categoria.
+        } @else if (showError('name', 'maxlength')) {
+          Máximo de {{ nameMaxLength }} caracteres.
+        } @else if (isNameLocked()) {
+          <span class="text-muted-color">Nome bloqueado: a categoria já tem lançamentos.</span>
+        }
+      </small>
     </div>
 
     <div class="grid grid-cols-[1fr_auto] gap-4 items-start">
+      <!-- A mensagem da cor fica embaixo da linha Ícone + Cor -->
+      <small class="field-message" aria-live="polite">
+        @if (showError('color', 'pattern')) {
+          A cor precisa estar no formato #RRGGBB.
+        }
+      </small>
       <div class="flex flex-col gap-1 min-w-0">
         <label for="category-icon" class="text-sm font-medium">Ícone</label>
         <p-select
@@ -73,9 +82,6 @@
         </div>
       </div>
     </div>
-    @if (showError('color', 'pattern')) {
-      <small class="text-red-500">A cor precisa estar no formato #RRGGBB.</small>
-    }
 
     <!-- Prévia de como a categoria vai aparecer nas listas -->
     <div class="flex items-center gap-3 rounded-lg border border-surface p-3">
